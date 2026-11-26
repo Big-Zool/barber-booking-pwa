@@ -1,0 +1,30 @@
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 8px;
+  max-width: 360px;
+}
+.stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 52px;
+  border-radius: 50%;
+  border: 1px dashed var(--edge);
+  color: var(--ash);
+}
+.stamp svg { width: 45%; height: 45%; }
+.on { border: 0; background: var(--coral); color: var(--void); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 0 18px rgba(255,99,99,.25); }
+.last:not(.on) { border-style: solid; border-color: var(--slate); color: var(--white); }
+.new { animation: stamp-drop 520ms var(--ease-spring) both; }
+.new::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,99,99,.6), rgba(255,99,99,0));
+  animation: glow-fade 900ms var(--ease-out) both;
+  animation-delay: inherit;
+  pointer-events: none;
+}

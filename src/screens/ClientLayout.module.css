@@ -1,0 +1,8 @@
+.shell { position: relative; min-height: 100dvh; isolation: isolate; }
+.main {
+  position: relative;
+  z-index: 1;
+  max-width: var(--col-client);
+  margin-inline: auto;
+  padding: 24px 16px calc(var(--tabbar-h) + 56px + var(--safe-bottom));
+}

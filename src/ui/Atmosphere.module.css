@@ -33,9 +33,9 @@
 .bars {
   position: absolute;
   left: 50%;
-  top: -12%;
-  width: min(820px, 150vw);
-  height: 78%;
+  top: -4%;
+  width: min(900px, 170vw);
+  height: 72%;
   transform: translateX(-50%) rotate(-35deg);
 }
 .bar {

@@ -22,6 +22,7 @@ export const tr: Dict = {
     home: 'Ev ziyareti',
     notFound: 'Bu sayfa mevcut değil.',
     goHome: 'Ana sayfaya dön',
+    skip: 'İçeriğe geç',
     offline: 'Çevrimdışısınız. Değişiklikler için bağlantı gerekir.',
   },
   nav: {

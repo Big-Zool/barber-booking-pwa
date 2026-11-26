@@ -8,11 +8,11 @@ type Props = {
 };
 
 const BARS = [
-  { x: '8%', w: 70, d: 17, delay: -3 },
-  { x: '24%', w: 110, d: 21, delay: -9 },
-  { x: '44%', w: 80, d: 14, delay: -5 },
-  { x: '61%', w: 120, d: 19, delay: -12 },
-  { x: '80%', w: 64, d: 22, delay: -7 },
+  { x: '4%', w: 90, d: 17, delay: -3 },
+  { x: '22%', w: 140, d: 21, delay: -9 },
+  { x: '44%', w: 100, d: 14, delay: -5 },
+  { x: '60%', w: 150, d: 19, delay: -12 },
+  { x: '82%', w: 84, d: 22, delay: -7 },
 ];
 
 /** Blue wash, cobalt glow and drifting coral light bars, behind all content. */

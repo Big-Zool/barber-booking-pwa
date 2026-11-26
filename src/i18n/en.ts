@@ -22,6 +22,7 @@ export const en = {
     home: 'Home visit',
     notFound: 'This page does not exist.',
     goHome: 'Back to home',
+    skip: 'Skip to content',
     offline: 'You are offline. Changes will need a connection.',
   },
   nav: {

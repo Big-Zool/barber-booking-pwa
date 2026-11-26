@@ -1,0 +1,4 @@
+.splash { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 24px; }
+.mark { position: relative; animation: logo-in 600ms var(--ease-out) both; }
+.bar { position: relative; width: 96px; height: 2px; border-radius: 2px; overflow: hidden; background: var(--graphite); }
+.bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--mist), transparent); animation: shimmer 1.2s ease-in-out infinite; }
