@@ -108,6 +108,13 @@ Deno.serve(async (req) => {
     });
 
     // only well-formed requests count against the limit, so typos do not lock anyone out
+    // site-wide ceiling first, so a request it refuses does not use up the caller's own attempts
+    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
+    if (globalErr) return json(500, { code: 'unknown' });
+    if (typeof busy === 'number' && busy > 0) {
+      console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : '; refusing more until TURNSTILE_SECRET_KEY is set or the hour passes'}`);
+      if (!TURNSTILE_SECRET) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(busy) });
+    }
     for (const [key, max, windowSec] of LIMITS) {
       const { data: wait, error: rateErr } = await admin.rpc('signup_rate_check', {
         p_key: key(ip, email),
@@ -116,12 +123,6 @@ Deno.serve(async (req) => {
       });
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
-    }
-    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
-    if (globalErr) return json(500, { code: 'unknown' });
-    if (typeof busy === 'number' && busy > 0) {
-      console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : '; refusing more until TURNSTILE_SECRET_KEY is set or the hour passes'}`);
-      if (!TURNSTILE_SECRET) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(busy) });
     }
 
     const { data, error } = await admin.auth.admin.createUser({
