@@ -50,6 +50,10 @@ html[dir='rtl'] { --dir: -1; }
 /* screen changes through the View Transitions API */
 ::view-transition-old(root) { animation: fade-out 160ms var(--ease-out) both; }
 ::view-transition-new(root) { animation: rise8 220ms var(--ease-out) both; }
+/* the bars stay put; the new tab bar is a live capture, so its pill keeps its spring */
+::view-transition-old(tabbar), ::view-transition-old(topbar) { display: none; }
+::view-transition-new(tabbar), ::view-transition-new(topbar) { animation: none; }
+::view-transition-group(tabbar), ::view-transition-group(topbar) { animation: none; }
 
 /* step slides inside the booking flow; --dir flips them in Arabic */
 .step-forward { animation: slide-from-end 260ms var(--ease-out) both; }
@@ -67,6 +71,10 @@ html[dir='rtl'] { --dir: -1; }
   @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
   @keyframes sheet-up { from { opacity: 0; } to { opacity: 1; } }
   @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes glow-fade { from { opacity: .9; } to { opacity: 0; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 1; } }
+  @keyframes ping { from { opacity: 0; } to { opacity: 0; } }
+  @keyframes shimmer { from { opacity: 1; } to { opacity: 1; } }
   .reveal > * { transform: none; }
   .ripple { display: none; }
   .enter { animation-delay: 0ms; }

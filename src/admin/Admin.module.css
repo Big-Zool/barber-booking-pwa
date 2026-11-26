@@ -155,3 +155,8 @@
 @media (min-width: 960px) { .settingsGrid { grid-template-columns: 1fr 1fr; } }
 .saveBar { position: sticky; bottom: calc(var(--tabbar-h) + 32px + var(--safe-bottom)); z-index: 5; display: flex; justify-content: flex-end; }
 .saveBar > button { box-shadow: var(--float); }
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot, .liveDot::after { animation: none; }
+  .fresh { animation: fade-in 220ms ease both; }
+}

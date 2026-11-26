@@ -1,4 +1,5 @@
 .wrap {
+  view-transition-name: tabbar;
   position: fixed;
   z-index: 40;
   inset-inline: 0;

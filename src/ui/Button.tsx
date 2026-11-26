@@ -1,5 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Link, type LinkProps } from 'react-router-dom';
+import type { LinkProps } from 'react-router-dom';
+import { VTLink } from './VTLink';
 import s from './Button.module.css';
 
 type Common = {
@@ -40,10 +41,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export function ButtonLink({ variant, size, block, sheen, icon, className, children, ...rest }: Common & LinkProps) {
   return (
-    <Link className={cls({ variant, size, block, sheen }, className)} {...rest}>
+    <VTLink className={cls({ variant, size, block, sheen }, className)} {...rest}>
       {icon}
       <span className={s.label}>{children}</span>
-    </Link>
+    </VTLink>
   );
 }
 

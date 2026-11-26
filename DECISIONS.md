@@ -28,3 +28,5 @@ One line per judgement call made while building.
 - Settings `<input type="time">` follows the browser's own 12/24-hour display; the stored value is always HH:MM.
 - The bio is one free-text field (as in the brief's `settings` table), so it is shown as written in every language.
 - Security review follow-ups: booking draft and last-confirmed booking are wiped from sessionStorage on sign-out; `/confirmed` only renders a booking that belongs to the signed-in user and forgets it after one view; `?next=` redirects only accept same-origin paths (`src/lib/nav.ts`, tested).
+- Motion: top bar and tab bar have their own `view-transition-name`, so they stay still during screen cross-fades and the tab pill's spring stays visible (the new tab bar is a live capture).
+- Reduced motion keeps fades only: movement keyframes are redefined as opacity fades inside the media query, loops (atmosphere, live dot, sheen, shimmer) stop, ripples are hidden and transform transitions are dropped.
