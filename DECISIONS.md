@@ -30,3 +30,7 @@ One line per judgement call made while building.
 - Security review follow-ups: booking draft and last-confirmed booking are wiped from sessionStorage on sign-out; `/confirmed` only renders a booking that belongs to the signed-in user and forgets it after one view; `?next=` redirects only accept same-origin paths (`src/lib/nav.ts`, tested).
 - Motion: top bar and tab bar have their own `view-transition-name`, so they stay still during screen cross-fades and the tab pill's spring stays visible (the new tab bar is a live capture).
 - Reduced motion keeps fades only: movement keyframes are redefined as opacity fades inside the media query, loops (atmosphere, live dot, sheen, shimmer) stop, ripples are hidden and transform transitions are dropped.
+- Supabase: profile rows are created by the `signup` edge function and, as a fallback, by an `on_auth_user_created` trigger (always role `client`). Owners are promoted in the SQL editor only; clients hold column-level UPDATE on `full_name` and `phone` alone.
+- Owner reads bookings directly (RLS select); every booking write, owner included, goes through a security-definer function.
+- `services.sort` reordering goes through a `reorder_services(ids)` function so one tap is one atomic update.
+- The migrations were checked on a local PostgreSQL 18 with stubs for `auth.users`, `auth.uid()`, the anon/authenticated roles and the realtime publication: booking rules, overlap, buffer, reward, RLS isolation and role-escalation all behaved as specified.
