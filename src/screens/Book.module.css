@@ -3,21 +3,32 @@
 .counter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nav { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nav > button { flex: none; }
-.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 4px 2px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 0 4px; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
+  /* 44px hit area around a smaller visual pill */
   flex: none;
-  min-height: 32px;
-  padding: 4px 10px;
-  border: 1px solid var(--slate);
-  border-radius: var(--r-pill);
-  background: rgba(255,255,255,.03);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ash);
   font-size: 12px;
   white-space: nowrap;
+}
+.chip > span {
+  padding: 6px 10px;
+  border: 1px solid var(--slate);
+  border-radius: var(--r-pill);
+  background: rgba(255,255,255,.03);
   transition: color var(--t-fast), border-color var(--t-fast);
 }
-.chip:hover { color: var(--white); border-color: var(--edge); }
+.chip:hover { color: var(--white); }
+.chip:hover > span { border-color: var(--edge); }
+.chip:focus-visible { box-shadow: none; }
+.chip:focus-visible > span { box-shadow: var(--focus); }
 
 .step { display: flex; flex-direction: column; gap: 16px; }
 .step h2:focus { box-shadow: none; }

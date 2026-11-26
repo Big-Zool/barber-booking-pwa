@@ -32,7 +32,22 @@ supabase functions deploy signup
 
 It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which Supabase provides to edge functions automatically. The service role key never reaches the browser.
 
-Recommended in **Authentication → Sign In / Providers → Email**: turn **Confirm email** off and **Allow new users to sign up** off. Sign-ups then only go through the edge function, which applies the app's validation. Turn on **Attack Protection** (CAPTCHA or rate limits) before going public.
+Lock the function to your site's origin(s):
+
+```bash
+supabase secrets set ALLOWED_ORIGINS=https://your-site.pages.dev,https://your-domain.com
+```
+
+### Sign-up trade-offs (by design)
+
+The brief asks for accounts with no confirmation email and for a clear "email already used" message. That means:
+
+- nobody proves they own the email they sign up with, and
+- the sign-up form reveals whether an email already has an account.
+
+The function narrows the abuse surface with input validation, an origin allowlist (`ALLOWED_ORIGINS`) and a per-IP throttle (5 sign-ups per 10 minutes per instance). For a public launch, add a CAPTCHA (for example Cloudflare Turnstile) to the sign-up form and verify its token inside this function before `createUser`; Supabase's built-in Attack Protection covers its own auth endpoints, not custom functions. If you later want proven emails, set `email_confirm: false` in `functions/signup/index.ts` and turn **Confirm email** on.
+
+Recommended in **Authentication → Sign In / Providers → Email**: turn **Confirm email** off and **Allow new users to sign up** off. Sign-ups then only go through the edge function, which applies the app's validation.
 
 ## 4. Point the app at Supabase
 

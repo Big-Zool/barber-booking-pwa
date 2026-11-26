@@ -179,7 +179,7 @@ export default function Book() {
               {chips.map((c) => (
                 <li key={c.to}>
                   <button type="button" className={s.chip} onClick={() => goTo(c.to)}>
-                    {c.label}
+                    <span>{c.label}</span>
                   </button>
                 </li>
               ))}

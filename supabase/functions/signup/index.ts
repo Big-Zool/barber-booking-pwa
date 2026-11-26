@@ -3,18 +3,46 @@
 // It runs with the service role key (set automatically by Supabase), never exposed to the browser.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Comma-separated list of allowed site origins, e.g. "https://ambarber.pages.dev,https://ambarber.com".
+// When set, requests from any other origin are refused. Set it with: supabase secrets set ALLOWED_ORIGINS=...
+const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+function corsFor(origin: string | null) {
+  const allow = ALLOWED.length === 0 ? '*' : origin && ALLOWED.includes(origin) ? origin : ALLOWED[0]!;
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+// Best-effort throttle per client IP (per function instance). Pair it with Supabase Attack Protection / CAPTCHA.
+const WINDOW_MS = 10 * 60_000;
+const MAX_PER_WINDOW = 5;
+const hits = new Map<string, number[]>();
+function throttled(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  hits.set(ip, recent);
+  return recent.length > MAX_PER_WINDOW;
+}
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get('origin');
+  const cors = corsFor(origin);
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json(405, { code: 'unknown' });
+  if (ALLOWED.length && (!origin || !ALLOWED.includes(origin))) return json(403, { code: 'not_allowed' });
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'unknown';
+  if (throttled(ip)) return json(429, { code: 'unknown' });
 
   let body: Record<string, unknown>;
   try {

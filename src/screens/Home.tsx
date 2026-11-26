@@ -61,7 +61,7 @@ export default function Home() {
       {/* barber */}
       <Reveal className={s.section}>
         <Card large pad="none" className={s.barber}>
-          <img className={s.photo} src="/img/barber.jpg" alt="" width={800} height={1000} loading="lazy" decoding="async" />
+          <img className={s.photo} src="/img/barber.jpg" alt={settings?.barber_name ?? ''} width={800} height={1000} loading="lazy" decoding="async" />
           <div className={s.barberText}>
             <p className="t-eyebrow t-ash">{t.home.barberRole}</p>
             {settings ? <h2 className="t-heading-sm">{settings.barber_name}</h2> : <Skeleton h={28} w="50%" />}
