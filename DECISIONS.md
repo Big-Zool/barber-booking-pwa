@@ -10,3 +10,12 @@ One line per judgement call made while building.
 - Prices and times are wrapped in Unicode left-to-right isolates so "750 ₺" and "14:30" never reorder inside Arabic text.
 - The language choice defaults to English (not the browser language), per the brief; an inline script in index.html applies the saved lang/dir before first paint.
 - ESLint bans `toUpperCase`/`toLowerCase` so Turkish casing always goes through `toLocale*Case(lang)` or CSS `text-transform` with a `lang` attribute.
+- Bookings get an extra `block_end` column (service end, plus the travel buffer for home visits). Overlap checks and the exclusion constraint use `[starts_at, block_end)`, so the buffer survives later settings changes.
+- The travel buffer is blocked after a home visit only (the brief's setting says "after").
+- Every slot must start at least 30 minutes from now, in the UI and on the server alike; the booking window is today plus the next `days_ahead - 1` days.
+- Loyalty stamps count done, non-reward bookings that started after the last redeemed reward was created; cancelling a reward booking gives the reward back.
+- A free cut zeroes the service price only; the travel fee still applies on home visits.
+- Cancelled bookings free their time; booked, done and no-show bookings hold it.
+- Sign-in failures return one code for "unknown email" and "wrong password" so the form does not reveal which emails have accounts.
+- Mock mode seeds an owner and two demo clients (credentials in `src/data/seed.ts` and the README) and places a few upcoming bookings relative to today so the agenda is never empty; the barber name, bio and address are placeholders.
+- Deleting a service sets `service_id` to null on old bookings (they keep price and time); the UI shows a dash for the name.

@@ -1,0 +1,60 @@
+import type {
+  AgendaItem,
+  BookInput,
+  Booking,
+  BookingEvent,
+  BookingStatus,
+  BookingView,
+  BusyRange,
+  CustomerRow,
+  Hours,
+  Loyalty,
+  Service,
+  ServiceInput,
+  SessionUser,
+  Settings,
+  SignUpInput,
+} from './types';
+
+/**
+ * The one data interface the app talks to. Two adapters implement it:
+ * `mockApi` (localStorage, used when Supabase env vars are missing) and `supabaseApi`.
+ * Both enforce the same rules; errors are thrown as `ApiError` with a stable code.
+ */
+export interface DataApi {
+  readonly mode: 'mock' | 'supabase';
+
+  // session
+  getSession(): Promise<SessionUser | null>;
+  onAuthChange(cb: (user: SessionUser | null) => void): () => void;
+  signUp(input: SignUpInput): Promise<SessionUser>;
+  signIn(email: string, password: string): Promise<SessionUser>;
+  signOut(): Promise<void>;
+  updateProfile(patch: { full_name: string; phone: string }): Promise<SessionUser>;
+
+  // public reads
+  listServices(opts?: { includeInactive?: boolean }): Promise<Service[]>;
+  getHours(): Promise<Hours[]>;
+  getSettings(): Promise<Settings>;
+  /** Taken ranges for a studio-time day (YYYY-MM-DD), without client details. */
+  getBusy(day: string): Promise<BusyRange[]>;
+
+  // client
+  book(input: BookInput): Promise<Booking>;
+  myBookings(): Promise<BookingView[]>;
+  cancelBooking(id: string): Promise<void>;
+  /** Loyalty for the signed-in user, or any user when called by the owner. */
+  loyalty(userId?: string): Promise<Loyalty>;
+
+  // owner
+  agenda(range: { from: string; to: string }): Promise<AgendaItem[]>;
+  setBookingStatus(id: string, status: BookingStatus): Promise<void>;
+  customersOverview(): Promise<CustomerRow[]>;
+  saveService(input: ServiceInput): Promise<Service>;
+  deleteService(id: string): Promise<void>;
+  reorderServices(ids: string[]): Promise<void>;
+  saveHours(hours: Hours[]): Promise<void>;
+  saveSettings(settings: Settings): Promise<void>;
+  /** Live inserts and updates on bookings (owner agenda). */
+  subscribeBookings(cb: (e: BookingEvent) => void): () => void;
+}
