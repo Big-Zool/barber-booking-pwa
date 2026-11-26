@@ -58,3 +58,5 @@ One line per judgement call made while building.
 - The mock adapter now mirrors the database on: who can list hidden services, booking caps, length limits, un-cancel overlap, service/hours/settings validation, and nulling `service_id` on delete.
 - Not changed, by choice: cross-tab double booking in mock mode (localStorage has no lock; the review rated it acceptable for a demo); `email_taken` stays explicit because the brief requires that message; a transient profile-read failure still shows as signed out in Supabase mode.
 - `Kbd` no longer forces left-to-right; only pure counters ("3 / 6") pass `dir="ltr"`, so Arabic phrases inside chips read correctly.
+- Sign-up throttling no longer trusts the client address alone (a header can be forged): it also limits 3 attempts per email per hour and 100 sign-ups site-wide per hour, all counted in Postgres. Raise the global figure if the studio ever sees real traffic near it.
+- Changing a password while signed in asks for the current password and verifies it; only a session opened by a reset link may skip that.

@@ -21,6 +21,9 @@ export default function Reset() {
   const go = useVTNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [current, setCurrent] = useState('');
+  // only a session that came from a reset link may skip the current password
+  const needsCurrent = !!user && !api.inPasswordRecovery();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -33,7 +36,7 @@ export default function Reset() {
     setBusy(true);
     try {
       if (user) {
-        await api.updatePassword(password);
+        await api.updatePassword(password, needsCurrent ? current : undefined);
         toast.show(t.auth.passwordSaved);
         go('/profile', { replace: true });
       } else {
@@ -66,6 +69,16 @@ export default function Reset() {
           </div>
         ) : (
           <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {needsCurrent && (
+              <Input
+                label={t.auth.currentPassword}
+                type="password"
+                autoComplete="current-password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+                required
+              />
+            )}
             {user ? (
               <Input
                 label={t.auth.newPassword}

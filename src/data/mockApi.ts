@@ -266,9 +266,12 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
       // the demo cannot send mail; it answers the same way whether or not the account exists
       if (!isEmail(email.trim())) throw new ApiError('invalid_email');
     },
-    async updatePassword(password) {
+    inPasswordRecovery: () => false,
+    async updatePassword(password, current) {
       await sleep(latency);
       const [db, u] = await me();
+      // the demo has no reset links, so the current password is always required
+      if (db.users.find((x) => x.id === u.id)!.pw !== (await hash(current ?? ''))) throw new ApiError('wrong_password');
       if (password.length < 6 || new TextEncoder().encode(password).length > 72) throw new ApiError('weak_password');
       db.users.find((x) => x.id === u.id)!.pw = await hash(password);
       save(db);

@@ -220,6 +220,7 @@ export const ru: Dict = {
     resetSent: 'Если аккаунт с такой почтой есть, ссылка уже отправлена.',
     newPasswordTitle: 'Придумайте новый пароль',
     newPassword: 'Новый пароль',
+    currentPassword: 'Текущий пароль',
     setPassword: 'Сохранить пароль',
     passwordSaved: 'Пароль обновлён',
     backToSignIn: 'Назад ко входу',

@@ -16,9 +16,14 @@ const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
 const ANY_ORIGIN = Deno.env.get('ALLOW_ANY_ORIGIN') === 'true';
 const TURNSTILE_SECRET = Deno.env.get('TURNSTILE_SECRET_KEY') ?? '';
 
-// sign-ups per client address, enforced in Postgres so every instance shares the count
-const RATE_MAX = 5;
-const RATE_WINDOW_SEC = 600;
+// Throttles, enforced in Postgres so every instance shares the counts. The client address
+// comes from a header and may be forged, so two limits that cannot be dodged back it up:
+// one per email address and one for the whole site.
+const LIMITS: [key: (ip: string, email: string) => string, max: number, windowSec: number][] = [
+  [(ip) => `ip:${ip}`, 5, 600],
+  [(_ip, email) => `email:${email}`, 3, 3600],
+  [() => 'global', 100, 3600],
+];
 
 function corsFor(origin: string | null) {
   const allow = ANY_ORIGIN ? '*' : origin && ALLOWED.includes(origin) ? origin : (ALLOWED[0] ?? 'null');
@@ -101,13 +106,15 @@ Deno.serve(async (req) => {
     });
 
     // only well-formed requests count against the limit, so typos do not lock anyone out
-    const { data: wait, error: rateErr } = await admin.rpc('signup_rate_check', {
-      p_key: `ip:${ip}`,
-      p_max: RATE_MAX,
-      p_window_sec: RATE_WINDOW_SEC,
-    });
-    if (rateErr) return json(500, { code: 'unknown' });
-    if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
+    for (const [key, max, windowSec] of LIMITS) {
+      const { data: wait, error: rateErr } = await admin.rpc('signup_rate_check', {
+        p_key: key(ip, email),
+        p_max: max,
+        p_window_sec: windowSec,
+      });
+      if (rateErr) return json(500, { code: 'unknown' });
+      if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
+    }
 
     const { data, error } = await admin.auth.admin.createUser({
       email,

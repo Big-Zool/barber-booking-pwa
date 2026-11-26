@@ -152,6 +152,18 @@ describe('profile updates reach listeners (7.2)', () => {
   });
 });
 
+describe('password change', () => {
+  it('needs the current password outside a reset link', async () => {
+    await signUp('pw@example.test');
+    expect(api.inPasswordRecovery()).toBe(false);
+    expect(await code(api.updatePassword('new-secret'))).toBe('wrong_password');
+    expect(await code(api.updatePassword('new-secret', 'nope'))).toBe('wrong_password');
+    expect(await code(api.updatePassword('new-secret', 'secret1'))).toBe('ok');
+    await api.signOut();
+    expect(await code(api.signIn('pw@example.test', 'new-secret'))).toBe('ok');
+  });
+});
+
 describe('loyalty ledger (5.1, 5.2)', () => {
   const paid = (status: Booking['status'] = 'done') => ({ status, reward_used: false, reward_cost: 0 });
   const reward = (status: Booking['status'], cost = 5) => ({ status, reward_used: true, reward_cost: cost });

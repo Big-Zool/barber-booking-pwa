@@ -216,6 +216,7 @@ export const tr: Dict = {
     resetSent: 'Bu e-postaya ait bir hesap varsa sıfırlama bağlantısı yolda.',
     newPasswordTitle: 'Yeni bir şifre belirleyin',
     newPassword: 'Yeni şifre',
+    currentPassword: 'Mevcut şifre',
     setPassword: 'Yeni şifreyi kaydet',
     passwordSaved: 'Şifre güncellendi',
     backToSignIn: 'Girişe dön',

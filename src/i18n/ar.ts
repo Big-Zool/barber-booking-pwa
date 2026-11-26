@@ -224,6 +224,7 @@ export const ar: Dict = {
     resetSent: 'إن كان لهذا البريد حساب، فرابط التعيين في طريقه إليك.',
     newPasswordTitle: 'اختر كلمة مرور جديدة',
     newPassword: 'كلمة المرور الجديدة',
+    currentPassword: 'كلمة المرور الحالية',
     setPassword: 'حفظ كلمة المرور الجديدة',
     passwordSaved: 'تم تحديث كلمة المرور',
     backToSignIn: 'العودة لتسجيل الدخول',

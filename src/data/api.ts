@@ -34,7 +34,10 @@ export interface DataApi {
   /** Sends a reset link when the address has an account. Never reveals whether it does. */
   requestPasswordReset(email: string): Promise<void>;
   /** Sets a new password for the signed-in user (also used after following a reset link). */
-  updatePassword(password: string): Promise<void>;
+  /** Without a reset link, the current password must be given and is verified first. */
+  updatePassword(password: string, current?: string): Promise<void>;
+  /** True when this session came from a password-reset link (no current password needed). */
+  inPasswordRecovery(): boolean;
 
   // public reads
   listServices(opts?: { includeInactive?: boolean }): Promise<Service[]>;

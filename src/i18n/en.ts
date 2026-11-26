@@ -216,6 +216,7 @@ export const en = {
     resetSent: 'If that email has an account, a reset link is on its way.',
     newPasswordTitle: 'Choose a new password',
     newPassword: 'New password',
+    currentPassword: 'Current password',
     setPassword: 'Save new password',
     passwordSaved: 'Password updated',
     backToSignIn: 'Back to sign in',

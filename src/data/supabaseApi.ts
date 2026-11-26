@@ -62,7 +62,13 @@ const hhmm = (t: string) => t.slice(0, 5);
 
 /** Real backend. Loaded lazily only when both Supabase env vars are present. */
 export function createSupabaseApi(url: string, anonKey: string): DataApi {
+  // a reset link carries type=recovery in the URL; note it before the client consumes the hash
+  let recovery = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash + window.location.search);
   const sb = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') recovery = true;
+    if (event === 'SIGNED_OUT') recovery = false;
+  });
 
   let current: SessionUser | null = null;
   const listeners = new Set<(u: SessionUser | null) => void>();
@@ -155,11 +161,19 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
       if (error?.status === 429) throw new ApiError('rate_limited', error.message);
       // any other outcome looks the same, so the form cannot be used to probe for accounts
     },
-    async updatePassword(password) {
+    inPasswordRecovery: () => recovery,
+    async updatePassword(password, current) {
       if (password.length < 6 || new TextEncoder().encode(password).length > 72) throw new ApiError('weak_password');
       await uid();
+      if (!recovery) {
+        // an ordinary signed-in session must prove it knows the current password first
+        const email = (await sb.auth.getSession()).data.session?.user.email ?? '';
+        const { error: reauth } = await sb.auth.signInWithPassword({ email, password: current ?? '' });
+        if (reauth) throw new ApiError(reauth.status === 429 ? 'rate_limited' : 'wrong_password', reauth.message);
+      }
       const { error } = await sb.auth.updateUser({ password });
       if (error) throw new ApiError(error.code === 'weak_password' ? 'weak_password' : 'unknown', error.message);
+      recovery = false;
     },
 
     async listServices(o) {
