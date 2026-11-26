@@ -125,8 +125,13 @@ Deno.serve(async (req) => {
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
     }
-    // 3. only requests that passed their own limits count toward the site-wide total
-    await admin.rpc('signup_rate_check', { p_key: 'global', p_max: 1_000_000, p_window_sec: GLOBAL[1] });
+    // 3. only requests that passed their own limits count toward the site-wide total. Recorded
+    //    against the real ceiling, so the count saturates there and the table stays small. This
+    //    call is atomic (count + insert under a lock), so it is the enforcement point when two
+    //    requests race past the look in step 1.
+    const { data: over, error: recErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
+    if (recErr) return json(500, { code: 'unknown' });
+    if (!TURNSTILE_SECRET && typeof over === 'number' && over > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(over) });
 
     const { data, error } = await admin.auth.admin.createUser({
       email,
