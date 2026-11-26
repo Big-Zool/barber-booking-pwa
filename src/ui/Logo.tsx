@@ -28,7 +28,7 @@ export function Logo({ size = 'md', sub = true }: { size?: 'md' | 'lg'; sub?: bo
   return (
     <span className={[s.logo, s[size]].join(' ')}>
       <LogoMark size={size === 'lg' ? 56 : 28} className={s.mark} />
-      <span className={s.words}>
+      <span className={s.words} lang="en">
         <span className={s.name}>{BRAND_NAME}</span>
         {sub && <span className={s.sub}>{BRAND_SUB}</span>}
       </span>

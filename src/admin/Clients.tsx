@@ -3,24 +3,26 @@ import { Gift, Phone, Search, Users } from 'lucide-react';
 import { useI18n, fill } from '../i18n';
 import { useData } from '../data/context';
 import { useAsync } from '../lib/useAsync';
+import { foldForSearch } from '../lib/search';
 import { Card } from '../ui/Card';
 import { Kbd } from '../ui/Badge';
 import { EmptyState, SkeletonList } from '../ui/Feedback';
 import s from './Admin.module.css';
 
 export default function Clients() {
-  const { t, f, p, lang } = useI18n();
+  const { t, f, p } = useI18n();
   const { api } = useData();
   const [query, setQuery] = useState('');
   const q = useAsync(() => api.customersOverview(), []);
 
   const list = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase(lang);
+    // folded so "igor" finds "Igor" in a Turkish UI and "ismail" finds "İsmail" in an English one
+    const needle = foldForSearch(query);
     const digits = needle.replace(/\D/g, '');
     return (q.data ?? []).filter(
-      (c) => !needle || c.full_name.toLocaleLowerCase(lang).includes(needle) || (digits && c.phone.replace(/\D/g, '').includes(digits)),
+      (c) => !needle || foldForSearch(c.full_name).includes(needle) || (digits && c.phone.replace(/\D/g, '').includes(digits)),
     );
-  }, [q.data, query, lang]);
+  }, [q.data, query]);
 
   return (
     <div className={s.page}>
@@ -56,7 +58,7 @@ export default function Clients() {
                 )}
               </div>
               <a className={s.phone} href={`tel:${c.phone.replace(/\s/g, '')}`}>
-                <Phone aria-hidden /> {c.phone}
+                <Phone aria-hidden /> <span className="ltr-num">{c.phone}</span>
               </a>
               <div className={s.clientMeta}>
                 <span>{p(t.admin.clients.visits, c.visits)}</span>

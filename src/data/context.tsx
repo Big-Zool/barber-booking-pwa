@@ -10,6 +10,8 @@ type Ctx = {
   user: SessionUser | null;
   /** settings, hours and active services, loaded once and shared by every screen */
   pub: Public | null;
+  /** true when the last load of settings/hours/services failed */
+  pubError: boolean;
   reloadPublic: () => Promise<void>;
   setUser: (u: SessionUser | null) => void;
 };
@@ -20,12 +22,19 @@ export function DataProvider({ children, splash }: { children: ReactNode; splash
   const [api, setApi] = useState<DataApi | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
   const [pub, setPub] = useState<Public | null>(null);
+  const [pubError, setPubError] = useState(false);
   const [ready, setReady] = useState(false);
 
   const reloadPublic = useCallback(async () => {
-    const a = await loadApi();
-    const [settings, hours, services] = await Promise.all([a.getSettings(), a.getHours(), a.listServices()]);
-    setPub({ settings, hours, services });
+    setPubError(false);
+    try {
+      const a = await loadApi();
+      const [settings, hours, services] = await Promise.all([a.getSettings(), a.getHours(), a.listServices()]);
+      setPub({ settings, hours, services });
+    } catch {
+      // screens show a retry (PublicGate) instead of loading forever
+      setPubError(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -42,7 +51,7 @@ export function DataProvider({ children, splash }: { children: ReactNode; splash
         if (!nu) clearBookingStorage();
         setUser(nu);
       });
-      reloadPublic().catch(() => {});
+      void reloadPublic();
     });
     return () => {
       alive = false;
@@ -50,7 +59,7 @@ export function DataProvider({ children, splash }: { children: ReactNode; splash
     };
   }, [reloadPublic]);
 
-  const value = useMemo(() => (api ? { api, user, pub, reloadPublic, setUser } : null), [api, user, pub, reloadPublic]);
+  const value = useMemo(() => (api ? { api, user, pub, pubError, reloadPublic, setUser } : null), [api, user, pub, pubError, reloadPublic]);
   if (!ready || !value) return <>{splash}</>;
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
 }

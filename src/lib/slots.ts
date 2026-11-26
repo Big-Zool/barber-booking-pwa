@@ -21,19 +21,29 @@ export type SlotInput = {
 
 export const overlaps = (a: Range, b: Range) => a.start < b.end && a.end > b.start;
 
+/** Opening and closing as real instants, or null on a closed or malformed day. */
+export function dayBounds(day: string, hours: SlotInput['hours'], tz = TZ): { open: number; close: number } | null {
+  if (!hours || !hours.is_open) return null;
+  const open = zonedToUtc(day, minutesOf(hours.open_time), tz);
+  const close = zonedToUtc(day, minutesOf(hours.close_time), tz);
+  return close > open ? { open, close } : null;
+}
+
 /**
  * Start times (UTC ms) that can be booked on a day. A slot is kept only if the whole
  * service fits before closing, its blocked range (service + buffer) does not overlap a
  * busy range, and it starts at least `leadMin` minutes from now.
+ *
+ * Slots step through real elapsed time from the opening instant, so a daylight-saving
+ * day never yields a wall-clock time that does not exist, a duplicate, or a slot that
+ * runs past closing.
  */
 export function computeSlots({ day, hours, stepMin, durationMin, bufferMin, busy, now, leadMin = MIN_LEAD_MIN, tz = TZ }: SlotInput): number[] {
-  if (!hours || !hours.is_open || stepMin <= 0 || durationMin <= 0) return [];
-  const open = minutesOf(hours.open_time);
-  const close = minutesOf(hours.close_time);
+  const bounds = dayBounds(day, hours, tz);
+  if (!bounds || stepMin <= 0 || durationMin <= 0) return [];
   const earliest = now + leadMin * MIN;
   const out: number[] = [];
-  for (let t = open; t + durationMin <= close; t += stepMin) {
-    const start = zonedToUtc(day, t, tz);
+  for (let start = bounds.open; start + durationMin * MIN <= bounds.close; start += stepMin * MIN) {
     if (start < earliest) continue;
     const block = { start, end: start + (durationMin + bufferMin) * MIN };
     if (busy.some((b) => overlaps(block, b))) continue;

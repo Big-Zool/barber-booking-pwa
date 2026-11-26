@@ -139,7 +139,7 @@ export default function Home() {
               {t.home.loyaltyTitle}
             </h2>
             {loyalty.data && (
-              <Kbd>
+              <Kbd dir="ltr">
                 {loyalty.data.stamps} / {loyalty.data.target}
               </Kbd>
             )}
@@ -201,7 +201,7 @@ export default function Home() {
             {settings.instagram && (
               <li>
                 <a href={`https://instagram.com/${settings.instagram.replace(/^@/, '')}`} target="_blank" rel="noreferrer" className={s.link}>
-                  <InstagramIcon /> <span>@{settings.instagram.replace(/^@/, '')}</span>
+                  <InstagramIcon /> <span dir="ltr">@{settings.instagram.replace(/^@/, '')}</span>
                 </a>
               </li>
             )}
@@ -226,7 +226,9 @@ export default function Home() {
             )}
           </ul>
         )}
-        <p className="t-mono t-ash">{fill(t.home.rights, { year: new Date().getFullYear() })}</p>
+        <p className="t-mono t-ash">
+          <bdi dir="ltr">{fill(t.home.rights, { year: new Date().getFullYear() })}</bdi>
+        </p>
       </footer>
     </div>
   );

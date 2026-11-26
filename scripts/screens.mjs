@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const BASE = process.env.SCREENS_URL ?? 'http://localhost:5173';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screens');
 const LANGS = (process.env.SCREENS_LANGS ?? 'en,ar,tr,ru').split(',');
-const WIDTHS = [390, 1280];
+const WIDTHS = (process.env.SCREENS_WIDTHS ?? '390,1280').split(',').map(Number);
 const ONLY = process.env.SCREENS_ONLY?.split(',');
 
 // a partial run (SCREENS_ONLY) replaces just its own files
@@ -63,6 +63,7 @@ async function lastBooking(page) {
 const SCREENS = [
   { name: 'home', path: '/' },
   { name: 'login', path: '/login', who: null },
+  { name: 'reset', path: '/reset', who: null },
   { name: 'book-1-where', path: '/book', before: (p) => draft(p, 0, null) },
   { name: 'book-2-service-home', path: '/book', before: (p) => draft(p, 1, 'home') },
   { name: 'book-3-day', path: '/book', before: (p) => draft(p, 2) },

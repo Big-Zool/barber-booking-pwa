@@ -13,8 +13,9 @@ create type public.booking_status as enum ('booked', 'done', 'cancelled', 'nosho
 -- ---------------------------------------------------------------------------
 create table public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
-  full_name   text not null check (length(btrim(full_name)) > 0),
-  phone       text not null check (length(btrim(phone)) > 0),
+  full_name   text not null check (length(btrim(full_name)) > 0 and length(full_name) <= 120),
+  -- a reachable number: at least six digits (this also rejects sign-ups that skip the phone)
+  phone       text not null check (length(phone) <= 40 and length(regexp_replace(phone, '\D', '', 'g')) >= 6),
   role        public.user_role not null default 'client',
   created_at  timestamptz not null default now()
 );
@@ -41,7 +42,8 @@ create table public.hours (
   is_open     boolean not null default true,
   open_time   time not null default '08:00',
   close_time  time not null default '21:00',
-  check (close_time > open_time)
+  -- closed days may keep any times; only open days must make sense
+  check (not is_open or close_time > open_time)
 );
 
 -- single row: id is always true
@@ -70,11 +72,13 @@ create table public.bookings (
   ends_at      timestamptz not null,
   -- end of the blocked range: ends_at plus the travel buffer for home visits
   block_end    timestamptz not null,
-  address      text,
-  note         text,
+  address      text check (length(address) <= 500),
+  note         text check (length(note) <= 500),
   price        integer not null check (price >= 0),
   travel_fee   integer not null default 0 check (travel_fee >= 0),
   reward_used  boolean not null default false,
+  -- stamps this booking spent (the loyalty target at the time); 0 for paid visits
+  reward_cost  integer not null default 0 check (reward_cost >= 0),
   status       public.booking_status not null default 'booked',
   created_at   timestamptz not null default now(),
   check (ends_at > starts_at and block_end >= ends_at),
@@ -108,21 +112,19 @@ stable
 security definer
 set search_path = public
 as $$
-  with last_reward as (
-    select max(created_at) as at
-    from public.bookings
-    where customer_id = p_user and reward_used and status <> 'cancelled'
-  ),
-  done as (
-    select count(*)::integer as c
-    from public.bookings b, last_reward lr
+  -- a ledger, not a watermark: stamps earned by paid done visits minus stamps spent by
+  -- rewards that were not cancelled. Surplus rolls over; cancelling any reward refunds it.
+  with l as (
+    select
+      count(*) filter (where b.status = 'done' and not b.reward_used)::integer as earned,
+      coalesce(sum(b.reward_cost) filter (where b.reward_used and b.status <> 'cancelled'), 0)::integer as spent
+    from public.bookings b
     where b.customer_id = p_user
-      and b.status = 'done'
-      and not b.reward_used
-      and (lr.at is null or b.starts_at > lr.at)
   )
-  select least(done.c, s.loyalty_target), s.loyalty_target, done.c >= s.loyalty_target
-  from done, public.settings s;
+  select least(greatest(l.earned - l.spent, 0), s.loyalty_target),
+         s.loyalty_target,
+         greatest(l.earned - l.spent, 0) >= s.loyalty_target
+  from l, public.settings s;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -166,6 +168,9 @@ revoke insert, update, delete on public.bookings from anon, authenticated;
 -- ---------------------------------------------------------------------------
 
 -- Taken ranges for a studio-time day, with no client details.
+-- Only days inside the booking window are answered, so history cannot be scraped.
+-- The upper bound reaches past midnight by the travel buffer, so a late home visit
+-- sees early bookings of the next day.
 create or replace function public.get_busy(day date)
 returns table (start_at timestamptz, end_at timestamptz)
 language sql
@@ -174,9 +179,11 @@ security definer
 set search_path = public
 as $$
   select b.starts_at, b.block_end
-  from public.bookings b
+  from public.bookings b, public.settings s
   where b.status <> 'cancelled'
-    and b.starts_at < ((day + 1)::timestamp at time zone 'Asia/Famagusta')
+    and day between (now() at time zone 'Asia/Famagusta')::date
+                and (now() at time zone 'Asia/Famagusta')::date + (greatest(s.days_ahead, 1) - 1)
+    and b.starts_at < (((day + 1)::timestamp at time zone 'Asia/Famagusta') + make_interval(mins => s.home_buffer_min))
     and b.block_end > (day::timestamp at time zone 'Asia/Famagusta')
   order by b.starts_at;
 $$;
@@ -199,10 +206,10 @@ declare
   v_svc       public.services;
   v_set       public.settings;
   v_h         public.hours;
-  v_local     timestamp := p_starts_at at time zone 'Asia/Famagusta';
   v_day       date := (p_starts_at at time zone 'Asia/Famagusta')::date;
   v_today     date := (now() at time zone 'Asia/Famagusta')::date;
-  v_start_min integer := extract(hour from v_local)::integer * 60 + extract(minute from v_local)::integer;
+  v_open      timestamptz;
+  v_close     timestamptz;
   v_end       timestamptz;
   v_block     timestamptz;
   v_reward_ok boolean;
@@ -219,6 +226,9 @@ begin
     if not v_svc.home_ok then raise exception 'service_unavailable'; end if;
     if coalesce(btrim(p_address), '') = '' then raise exception 'address_required'; end if;
   end if;
+  if length(coalesce(p_address, '')) > 500 or length(coalesce(p_note, '')) > 500 then
+    raise exception 'invalid_input';
+  end if;
 
   if p_starts_at < now() + interval '30 minutes' then raise exception 'in_past'; end if;
   if v_day < v_today or v_day > v_today + (greatest(v_set.days_ahead, 1) - 1) then
@@ -227,13 +237,19 @@ begin
 
   select * into v_h from public.hours where weekday = extract(dow from v_day)::smallint;
   if not found or not v_h.is_open then raise exception 'outside_hours'; end if;
-  if v_start_min < (extract(hour from v_h.open_time) * 60 + extract(minute from v_h.open_time))
-     or v_start_min + v_svc.duration_min > (extract(hour from v_h.close_time) * 60 + extract(minute from v_h.close_time)) then
-    raise exception 'outside_hours';
-  end if;
 
+  -- real instants, so daylight-saving days are judged by elapsed time, not wall-clock sums
+  v_open  := (v_day + v_h.open_time)  at time zone 'Asia/Famagusta';
+  v_close := (v_day + v_h.close_time) at time zone 'Asia/Famagusta';
   v_end   := p_starts_at + make_interval(mins => v_svc.duration_min);
   v_block := v_end + make_interval(mins => case when p_mode = 'home' then v_set.home_buffer_min else 0 end);
+
+  if p_starts_at < v_open or v_end > v_close then raise exception 'outside_hours'; end if;
+  -- whole minutes on the slot grid only: no 10:07 bookings that fragment the day
+  if date_trunc('minute', p_starts_at) <> p_starts_at
+     or (extract(epoch from (p_starts_at - v_open))::bigint / 60) % v_set.slot_step_min <> 0 then
+    raise exception 'outside_hours';
+  end if;
 
   -- one booking at a time; the exclusion constraint is the last line of defence
   perform pg_advisory_xact_lock(hashtext('amb.book'));
@@ -246,19 +262,28 @@ begin
     raise exception 'slot_taken';
   end if;
 
+  -- one account cannot hold the whole calendar
+  if not public.is_owner() and (
+    select count(*) from public.bookings
+    where customer_id = v_uid and status = 'booked' and starts_at > now()
+  ) >= 3 then
+    raise exception 'too_many_bookings';
+  end if;
+
   if p_use_reward then
     select available into v_reward_ok from public._loyalty(v_uid);
     if not coalesce(v_reward_ok, false) then raise exception 'no_reward'; end if;
   end if;
 
-  insert into public.bookings (customer_id, service_id, mode, starts_at, ends_at, block_end, address, note, price, travel_fee, reward_used)
+  insert into public.bookings (customer_id, service_id, mode, starts_at, ends_at, block_end, address, note, price, travel_fee, reward_used, reward_cost)
   values (
     v_uid, v_svc.id, p_mode, p_starts_at, v_end, v_block,
     case when p_mode = 'home' then btrim(p_address) end,
     nullif(btrim(coalesce(p_note, '')), ''),
     case when p_use_reward then 0 else v_svc.price end,
     case when p_mode = 'home' then v_set.travel_fee else 0 end,
-    coalesce(p_use_reward, false)
+    coalesce(p_use_reward, false),
+    case when p_use_reward then v_set.loyalty_target else 0 end
   )
   returning * into v_row;
   return v_row;
@@ -311,7 +336,8 @@ set search_path = public
 as $$
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
-  if p_user <> auth.uid() and not public.is_owner() then raise exception 'not_allowed'; end if;
+  if p_user is null then raise exception 'not_allowed'; end if;
+  if p_user is distinct from auth.uid() and not public.is_owner() then raise exception 'not_allowed'; end if;
   return query select * from public._loyalty(p_user);
 end;
 $$;
@@ -362,7 +388,8 @@ begin
   values (
     new.id,
     coalesce(nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''), split_part(new.email, '@', 1)),
-    coalesce(nullif(btrim(new.raw_user_meta_data ->> 'phone'), ''), '-'),
+    -- no fallback: a sign-up without a real phone fails the profiles check and is rolled back
+    coalesce(btrim(new.raw_user_meta_data ->> 'phone'), ''),
     'client'
   )
   on conflict (id) do nothing;
@@ -374,10 +401,45 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Durable sign-up throttle, shared by every edge-function instance.
+create table public.signup_attempts (
+  key  text not null,
+  at   timestamptz not null default now()
+);
+create index signup_attempts_key_idx on public.signup_attempts (key, at);
+alter table public.signup_attempts enable row level security; -- no policies: service role only
+revoke all on public.signup_attempts from anon, authenticated;
+
+-- Records one attempt and returns the seconds to wait (0 = allowed).
+create or replace function public.signup_rate_check(p_key text, p_max integer, p_window_sec integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_count integer;
+  v_oldest timestamptz;
+begin
+  delete from public.signup_attempts where at < now() - interval '1 day';
+  select count(*), min(at) into v_count, v_oldest
+  from public.signup_attempts
+  where key = p_key and at > now() - make_interval(secs => p_window_sec);
+  if v_count >= p_max then
+    return greatest(1, ceil(extract(epoch from (v_oldest + make_interval(secs => p_window_sec) - now())))::integer);
+  end if;
+  insert into public.signup_attempts (key) values (p_key);
+  return 0;
+end;
+$$;
+revoke execute on function public.signup_rate_check(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.signup_rate_check(text, integer, integer) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- Function access
 -- ---------------------------------------------------------------------------
 revoke execute on function public._loyalty(uuid) from public, anon, authenticated;
+revoke execute on function public.is_owner() from public, anon;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.book(uuid, public.booking_mode, timestamptz, text, text, boolean) from public, anon;
 revoke execute on function public.cancel_booking(uuid) from public, anon;

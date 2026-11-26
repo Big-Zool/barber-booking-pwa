@@ -4,7 +4,8 @@ import { useData } from '../data/context';
 import { validateSignUp } from '../data/rules';
 import { errorCode, type ErrorCode, type SessionUser } from '../data/types';
 import { Input } from '../ui/Field';
-import { Button } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
+import { Turnstile, TURNSTILE_SITE_KEY } from '../ui/Turnstile';
 import s from './AuthForm.module.css';
 
 type Field = 'name' | 'phone' | 'email' | 'password' | 'form';
@@ -27,12 +28,15 @@ export function AuthForm({
   onDone?: (u: SessionUser) => void;
   onModeChange?: (m: 'signin' | 'signup') => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { api } = useData();
   const [mode, setMode] = useState(initialMode);
   const [v, setV] = useState({ full_name: '', phone: '', email: '', password: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState('');
+  // the human check only exists on the real backend, and only when a site key is configured
+  const needsCaptcha = mode === 'signup' && api.mode === 'supabase' && !!TURNSTILE_SITE_KEY;
 
   const message = (c: ErrorCode) => (t.auth.errors as Record<string, string>)[c] ?? t.common.error;
   const fail = (c: ErrorCode) => setErrors({ [FIELD_OF[c] ?? 'form']: message(c) });
@@ -49,9 +53,10 @@ export function AuthForm({
     } catch (err) {
       return fail(errorCode(err));
     }
+    if (needsCaptcha && !captcha) return fail('captcha_failed');
     setBusy(true);
     try {
-      const u = mode === 'signup' ? await api.signUp(v) : await api.signIn(v.email, v.password);
+      const u = mode === 'signup' ? await api.signUp({ ...v, captcha_token: captcha || undefined }) : await api.signIn(v.email, v.password);
       onDone?.(u);
     } catch (err) {
       fail(errorCode(err));
@@ -79,6 +84,7 @@ export function AuthForm({
         error={errors.password}
         required
       />
+      {needsCaptcha && <Turnstile onToken={setCaptcha} lang={lang} />}
       {errors.form && (
         <p className={s.formError} role="alert">
           {errors.form}
@@ -87,6 +93,11 @@ export function AuthForm({
       <Button type="submit" block loading={busy}>
         {mode === 'signup' ? t.auth.signUp : t.auth.signIn}
       </Button>
+      {mode === 'signin' && (
+        <ButtonLink to="/reset" variant="quiet" block>
+          {t.auth.forgot}
+        </ButtonLink>
+      )}
       <Button
         variant="quiet"
         block

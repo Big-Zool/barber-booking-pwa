@@ -30,7 +30,15 @@ export function BookingCard({ b, actions, className, style }: { b: BookingView; 
         <p className={s.service}>{b.service ? localized(b.service, 'name', lang) : '—'}</p>
         <p className={s.place}>
           {b.mode === 'home' ? <Car aria-hidden /> : <Store aria-hidden />}
-          <span>{b.mode === 'home' ? (b.address ? `${t.common.home} · ${b.address}` : t.common.home) : t.common.studio}</span>
+          <span>
+            {b.mode === 'home' ? t.common.home : t.common.studio}
+            {b.mode === 'home' && b.address && (
+              <>
+                {' · '}
+                <bdi dir="auto">{b.address}</bdi>
+              </>
+            )}
+          </span>
         </p>
       </div>
       <div className={s.bottom}>

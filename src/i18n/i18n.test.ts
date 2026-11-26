@@ -33,14 +33,19 @@ describe('dictionaries', () => {
     });
   }
 
-  it('has every plural category each language needs', () => {
-    const cats = (lang: (typeof LANGS)[number]) => new Intl.PluralRules(LOCALE[lang]).resolvedOptions().pluralCategories;
+  it('has every plural category each language needs, in every plural entry', () => {
+    const plurals = (obj: Tree, prefix = ''): [string, Record<string, string>][] =>
+      Object.entries(obj).flatMap(([k, v]) => {
+        if (typeof v === 'string') return [];
+        const key = prefix ? `${prefix}.${k}` : k;
+        return 'other' in v ? [[key, v as Record<string, string>]] : plurals(v, key);
+      });
     for (const lang of LANGS) {
-      const visits = DICTS[lang].admin.clients.visits as Record<string, string>;
-      for (const c of cats(lang)) {
-        if (c === 'other') continue;
-        if (lang === 'tr' || lang === 'en') continue; // one/other only
-        expect(visits[c], `${lang}:${c}`).toBeDefined();
+      const cats = new Intl.PluralRules(LOCALE[lang]).resolvedOptions().pluralCategories;
+      const found = plurals(DICTS[lang] as unknown as Tree);
+      expect(found.length).toBeGreaterThanOrEqual(4);
+      for (const [key, forms] of found) {
+        for (const c of cats) expect(forms[c] ?? (lang === 'en' || lang === 'tr' ? forms.other : undefined), `${lang}:${key}:${c}`).toBeDefined();
       }
     }
   });

@@ -44,3 +44,17 @@ One line per judgement call made while building.
 - Text inputs and textareas default to `dir="auto"`, and owner-entered texts on Home (barber name, bio, address) carry `dir="auto"`, so Latin names and addresses keep their punctuation in the right place inside the Arabic UI.
 - Turkish uppercase eyebrows were checked live: CSS `text-transform` with `lang="tr"` renders "EVE HİZMET" with the dotted capital İ.
 - Full-page screenshots show the floating tab bar mid-page; that is how headless full-page capture treats `position: fixed`, not a layout bug.
+
+## After the code review (REVIEW.md)
+
+- Loyalty is now a ledger, not a timestamp watermark: stamps = paid done visits minus `reward_cost` of reward bookings that are not cancelled. A visit marked done early can no longer count twice, surplus stamps roll over, and cancelling any reward refunds exactly what it cost. This replaces the earlier "since the last redeemed reward" rule.
+- A client may hold at most 3 upcoming bookings (`too_many_bookings`); the owner is exempt. Three is a guess at a sensible limit for one barber; it is the constant in `book()` and `MAX_ACTIVE_BOOKINGS` in `src/data/rules.ts`.
+- Bookings must start on a whole minute on the slot grid counted from opening time; off-grid or out-of-hours starts both answer `outside_hours`.
+- Opening hours, slots and the "fits before closing" check use real instants (elapsed time), so daylight-saving days in Asia/Famagusta give no duplicate, missing or over-running slots.
+- `get_busy(day)` answers only days inside the booking window, and looks past midnight by the travel buffer.
+- Closed days may keep any times in the database (`check (not is_open or close_time > open_time)`); the Settings form resets a closed day with unusable times to 08:00–21:00 before saving, and clamps numbers to the database's ranges.
+- Sign-up function: fails closed without `ALLOWED_ORIGINS`; client address read from `cf-connecting-ip` / `x-real-ip`; throttle counted in Postgres and applied only to well-formed requests, answering `rate_limited` with `Retry-After`; optional Turnstile check. Which header carries the client address should be confirmed in the function logs after the first deploy.
+- Password reset added (`/reset`): signed out it sends a link, and the link lands signed-in on the same page to choose a new password. The answer never says whether the email has an account. In mock mode no mail is sent.
+- The mock adapter now mirrors the database on: who can list hidden services, booking caps, length limits, un-cancel overlap, service/hours/settings validation, and nulling `service_id` on delete.
+- Not changed, by choice: cross-tab double booking in mock mode (localStorage has no lock; the review rated it acceptable for a demo); `email_taken` stays explicit because the brief requires that message; a transient profile-read failure still shows as signed out in Supabase mode.
+- `Kbd` no longer forces left-to-right; only pure counters ("3 / 6") pass `dir="ltr"`, so Arabic phrases inside chips read correctly.

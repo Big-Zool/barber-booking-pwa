@@ -42,7 +42,7 @@ To start over, clear the site's storage in the browser (DevTools → Application
 | `npm run preview` | Serve the production build |
 | `npm run typecheck` | TypeScript, strict |
 | `npm run lint` | ESLint |
-| `npm run test` | Unit tests (slot calculation, booking rules, loyalty, i18n, redirects) |
+| `npm run test` | Unit tests (slot calculation incl. daylight saving, booking rules, loyalty ledger, adapter parity, i18n, search, redirects) |
 | `npm run size` | Checks first-load JavaScript against the 200 KB gzip budget (run after `build`) |
 | `npm run assets` | Regenerates the placeholder share image and app icons with your local Chrome or Edge |
 | `npm run screens` | With `npm run dev` running: screenshots of every screen in all languages at 390px and 1280px, into `docs/screens/` |
@@ -53,7 +53,7 @@ Full steps are in [supabase/README.md](supabase/README.md). In short:
 
 1. Create a Supabase project.
 2. Run the two migrations in `supabase/migrations/` (CLI: `supabase db push`, or paste them into the SQL Editor in order).
-3. Deploy the sign-up edge function: `supabase functions deploy signup`, and set `ALLOWED_ORIGINS` to your site's address.
+3. Deploy the sign-up edge function: `supabase functions deploy signup`, set `ALLOWED_ORIGINS` to your site's address (required), turn off Supabase's own email sign-ups, and add `/reset` to the allowed redirect URLs for password resets.
 4. Create `.env.local` from `.env.example`:
 
    ```
@@ -86,7 +86,7 @@ Sign out and back in. Profile now shows **Open the dashboard**, and `/admin` ope
    - Build command: `npm run build`
    - Build output directory: `dist`
    - Environment variable `NODE_VERSION` = `20` (or newer)
-4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Environment variables** (Production and Preview). Leave them out to deploy a mock-mode demo.
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Environment variables** (Production and Preview). Leave them out to deploy a mock-mode demo. Also set `VITE_SITE_URL` to the public address (no trailing slash): WhatsApp and other apps only show the share image when its URL is absolute. Optional: `VITE_TURNSTILE_SITE_KEY` for the sign-up human check.
 5. Deploy. `public/_redirects` (`/* /index.html 200`) makes deep links such as `/book` and `/admin` work.
 6. Add the Pages address (and your custom domain) to the edge function's `ALLOWED_ORIGINS`.
 

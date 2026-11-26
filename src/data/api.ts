@@ -31,6 +31,10 @@ export interface DataApi {
   signIn(email: string, password: string): Promise<SessionUser>;
   signOut(): Promise<void>;
   updateProfile(patch: { full_name: string; phone: string }): Promise<SessionUser>;
+  /** Sends a reset link when the address has an account. Never reveals whether it does. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Sets a new password for the signed-in user (also used after following a reset link). */
+  updatePassword(password: string): Promise<void>;
 
   // public reads
   listServices(opts?: { includeInactive?: boolean }): Promise<Service[]>;
@@ -55,6 +59,6 @@ export interface DataApi {
   reorderServices(ids: string[]): Promise<void>;
   saveHours(hours: Hours[]): Promise<void>;
   saveSettings(settings: Settings): Promise<void>;
-  /** Live inserts and updates on bookings (owner agenda). */
-  subscribeBookings(cb: (e: BookingEvent) => void): () => void;
+  /** Live inserts and updates on bookings (owner agenda). `onState` reports whether the feed is connected. */
+  subscribeBookings(cb: (e: BookingEvent) => void, onState?: (live: boolean) => void): () => void;
 }

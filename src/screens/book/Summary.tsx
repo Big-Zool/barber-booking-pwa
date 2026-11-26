@@ -19,7 +19,18 @@ export function Summary({ data, extra }: { data: SummaryData; extra?: ReactNode 
     [t.book.service, data.service],
     [t.book.date, f.dateLong(data.start)],
     [t.book.time, <span className="t-mono t-white">{f.time(data.start)}</span>],
-    [t.book.place, data.mode === 'home' ? (data.address ? `${t.common.home} · ${data.address}` : t.common.home) : t.common.studio],
+    [
+      t.book.place,
+      data.mode === 'home' && data.address ? (
+        <>
+          {t.common.home} · <bdi dir="auto">{data.address}</bdi>
+        </>
+      ) : data.mode === 'home' ? (
+        t.common.home
+      ) : (
+        t.common.studio
+      ),
+    ],
     [t.book.price, <span className="t-mono t-white">{data.rewardUsed ? t.common.free : f.price(data.price)}</span>],
   ];
   if (data.mode === 'home') rows.push([t.book.travelFee, <span className="t-mono t-white">{f.price(data.travelFee)}</span>]);

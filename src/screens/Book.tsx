@@ -5,8 +5,10 @@ import { useI18n, fill, localized } from '../i18n';
 import { useData } from '../data/context';
 import { errorCode, type ErrorCode } from '../data/types';
 import { useAsync } from '../lib/useAsync';
-import { computeSlots } from '../lib/slots';
-import { localMinutes, nextDays, weekdayOf } from '../lib/time';
+import { computeSlots, MIN_LEAD_MIN } from '../lib/slots';
+import { useNow } from '../lib/useNow';
+import { MAX_ACTIVE_BOOKINGS } from '../data/rules';
+import { dayKey, localMinutes, nextDays, weekdayOf } from '../lib/time';
 import { spawnRipple } from '../lib/motion';
 import { Stepper } from '../ui/Stepper';
 import { Row } from '../ui/Row';
@@ -42,7 +44,11 @@ export default function Book() {
   const stepIndex = Math.min(draft.step, steps.length - 1);
   const step: StepKey = steps[stepIndex]!;
   const service = services.find((x) => x.id === draft.serviceId);
-  const days = useMemo(() => (settings ? nextDays(settings.days_ahead) : []), [settings]);
+  // a clock that ticks every minute, so "today" and the 30-minute cut-off stay true in a tab left open
+  const now = useNow();
+  const today = dayKey(now);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the calendar day matters here
+  const days = useMemo(() => (settings ? nextDays(settings.days_ahead, now) : []), [settings, today]);
 
   // "I come to you" lands here with ?mode=home: preselect and skip the first step.
   useEffect(() => {
@@ -63,7 +69,7 @@ export default function Book() {
       let n = d;
       if (n.serviceId && !services.some((x) => x.id === n.serviceId)) n = { ...n, serviceId: null, slot: null, step: Math.min(n.step, 1) };
       if (n.day && !days.includes(n.day)) n = { ...n, day: null, slot: null, step: Math.min(n.step, 2) };
-      if (n.slot && Date.parse(n.slot) < Date.now()) n = { ...n, slot: null, step: Math.min(n.step, 3) };
+      if (n.slot && Date.parse(n.slot) < Date.now() + MIN_LEAD_MIN * 60_000) n = { ...n, slot: null, step: Math.min(n.step, 3) };
       if (n.mode === 'home' && settings && !settings.home_enabled) n = { ...EMPTY_DRAFT };
       return n;
     });
@@ -71,10 +77,10 @@ export default function Book() {
 
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
-  function goTo(i: number) {
+  function goTo(i: number, keepError = false) {
     window.clearTimeout(advanceTimer.current);
     setMotion(i >= stepIndex ? 'forward' : 'back');
-    setError(null);
+    if (!keepError) setError(null);
     setDraft((d) => ({ ...d, step: i }));
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
@@ -97,9 +103,9 @@ export default function Book() {
       durationMin: service.duration_min,
       bufferMin: draft.mode === 'home' ? settings.home_buffer_min : 0,
       busy: busyQ.data.map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
-      now: Date.now(),
+      now,
     });
-  }, [busyQ.data, draft.day, draft.mode, service, settings, pub]);
+  }, [busyQ.data, draft.day, draft.mode, service, settings, pub, now]);
 
   const loyalty = useAsync(() => (user ? api.loyalty() : Promise.resolve(null)), [user?.id]);
   const rewardOk = !!loyalty.data?.available;
@@ -126,12 +132,13 @@ export default function Book() {
       go('/confirmed', { replace: true });
     } catch (e) {
       const c: ErrorCode = errorCode(e);
-      setError((t.book.errors as Record<string, string>)[c] ?? t.common.error);
       if (c === 'slot_taken' || c === 'in_past') {
+        // back to the time step, keeping the reason on screen
         setDraft((d) => ({ ...d, slot: null }));
-        goTo(steps.indexOf('time'));
-        busyQ.reload();
+        goTo(steps.indexOf('time'), true);
+        void busyQ.reload();
       }
+      setError(fill((t.book.errors as Record<string, string>)[c] ?? t.common.error, { n: MAX_ACTIVE_BOOKINGS }));
     } finally {
       setBusy(false);
     }
@@ -165,7 +172,7 @@ export default function Book() {
       <div className={s.top}>
         <div className={s.counter}>
           <h1 className="t-eyebrow t-ash">{t.book.title}</h1>
-          <Kbd>
+          <Kbd dir="ltr">
             {stepIndex + 1} / {steps.length}
           </Kbd>
         </div>

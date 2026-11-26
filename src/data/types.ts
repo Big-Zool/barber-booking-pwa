@@ -56,7 +56,8 @@ export interface Settings {
 export interface Booking {
   id: string;
   customer_id: string;
-  service_id: string;
+  /** null once the owner deletes the service */
+  service_id: string | null;
   mode: BookingMode;
   /** ISO instants */
   starts_at: string;
@@ -68,6 +69,8 @@ export interface Booking {
   price: number;
   travel_fee: number;
   reward_used: boolean;
+  /** stamps this booking spent (the loyalty target at the time); 0 for paid visits */
+  reward_cost: number;
   status: BookingStatus;
   created_at: string;
 }
@@ -117,6 +120,8 @@ export interface SignUpInput {
   phone: string;
   email: string;
   password: string;
+  /** Cloudflare Turnstile token, when the site key is configured */
+  captcha_token?: string;
 }
 
 export type BookingEvent = { type: 'insert' | 'update'; booking: Booking };
@@ -136,6 +141,10 @@ export type ErrorCode =
   | 'home_disabled'
   | 'no_reward'
   | 'address_required'
+  | 'too_many_bookings'
+  | 'rate_limited'
+  | 'captcha_failed'
+  | 'invalid_input'
   | 'not_signed_in'
   | 'not_allowed'
   | 'not_found'

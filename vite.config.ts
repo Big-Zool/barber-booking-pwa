@@ -1,10 +1,15 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // WhatsApp, Telegram and friends need an absolute og:image; set VITE_SITE_URL to the public address
+  const siteUrl = (loadEnv(mode, process.cwd(), '').VITE_SITE_URL ?? '').replace(/\/+$/, '');
+  return {
   plugins: [
     react(),
+    { name: 'site-url', transformIndexHtml: (html: string) => html.replaceAll('%SITE_URL%', siteUrl) },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
@@ -45,4 +50,5 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
+  };
 });

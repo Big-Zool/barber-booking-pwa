@@ -12,6 +12,8 @@ import Confirmed from './screens/Confirmed';
 import MyBookings from './screens/MyBookings';
 import Profile from './screens/Profile';
 import Login from './screens/Login';
+import Reset from './screens/Reset';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import NotFound from './screens/NotFound';
 
 const Kit = lazy(() => import('./screens/Kit'));
@@ -37,6 +39,7 @@ export default function App() {
         {t.common.skip}
       </a>
       <Grain />
+      <ErrorBoundary>
       <DataProvider splash={<Splash />}>
         <ToastProvider>
           <Routes>
@@ -47,6 +50,7 @@ export default function App() {
               <Route path="bookings" element={<MyBookings />} />
               <Route path="profile" element={<Profile />} />
               <Route path="login" element={<Login />} />
+              <Route path="reset" element={<Reset />} />
               <Route path="*" element={<NotFound />} />
             </Route>
             <Route path="admin/*" element={<OwnerGate />} />
@@ -61,6 +65,7 @@ export default function App() {
           </Routes>
         </ToastProvider>
       </DataProvider>
+      </ErrorBoundary>
     </>
   );
 }

@@ -33,6 +33,4 @@
   line-height: 1.4;
   letter-spacing: .017em;
   white-space: nowrap;
-  direction: ltr;
-  unicode-bidi: isolate;
 }

@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { useData } from '../data/context';
 import type { Hours, Settings as SettingsT } from '../data/types';
-import { minutesOf } from '../lib/time';
+import { badHoursDay, LIMITS } from '../data/rules';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input, Select, Textarea } from '../ui/Field';
@@ -34,26 +34,36 @@ export default function Settings() {
   if (!v || !hours) return <SkeletonList rows={6} h={64} label={t.common.loading} />;
 
   const set = <K extends keyof SettingsT>(k: K, val: SettingsT[K]) => setV((x) => (x ? { ...x, [k]: val } : x));
-  const num = (k: keyof SettingsT, min = 0) => (e: React.ChangeEvent<HTMLInputElement>) => set(k, Math.max(min, Math.round(Number(e.target.value) || 0)) as never);
+  // clamped to what the database accepts, so a save can never fail on a range check
+  const num =
+    (k: keyof SettingsT, min = 0, max = 1_000_000) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      set(k, Math.min(max, Math.max(min, Math.round(Number(e.target.value) || 0))) as never);
+  const TIME = /^\d\d:\d\d/;
   const setDay = (wd: number, patch: Partial<Hours>) => {
     setBad(null);
     setHours((hs) => hs!.map((h) => (h.weekday === wd ? { ...h, ...patch } : h)));
   };
 
   async function save() {
-    const wrong = hours!.find((h) => h.is_open && minutesOf(h.close_time) <= minutesOf(h.open_time));
-    if (wrong) {
-      setBad(wrong.weekday);
+    // a closed day with leftover odd times goes back to defaults, so a hidden value can never block saving
+    const clean = hours!.map((h) => (h.is_open || badHoursDay([h]) === null ? h : { ...h, open_time: '08:00', close_time: '21:00' }));
+    const wrong = badHoursDay(clean);
+    if (wrong !== null) {
+      setBad(wrong);
       return;
     }
     setBusy(true);
     try {
-      await api.saveHours(hours!);
+      await api.saveHours(clean);
+      setHours(clean);
       await api.saveSettings({ ...v!, instagram: v!.instagram.replace(/^@/, '').trim() });
       await reloadPublic();
       toast.show(t.admin.settings.saved);
     } catch {
       toast.show(t.common.error, 'error');
+      // hours and settings are two writes: show whatever did land
+      void reloadPublic();
     } finally {
       setBusy(false);
     }
@@ -87,7 +97,7 @@ export default function Settings() {
                         type="time"
                         step={300}
                         value={h.close_time}
-                        error={bad === wd ? t.admin.settings.badHours : undefined}
+                        error={bad === wd ? (TIME.test(h.open_time) && TIME.test(h.close_time) ? t.admin.settings.badHours : t.admin.settings.badTime) : undefined}
                         onChange={(e) => setDay(wd, { close_time: e.target.value })}
                       />
                     </div>
@@ -106,7 +116,7 @@ export default function Settings() {
             <Toggle checked={v.home_enabled} onChange={(x) => set('home_enabled', x)} label={t.admin.settings.homeEnabled} description={t.admin.settings.homeEnabledDesc} />
             <div className={s.formRow}>
               <Input label={t.admin.settings.travelFee} type="number" inputMode="numeric" min={0} step={10} value={v.travel_fee} onChange={num('travel_fee')} />
-              <Input label={t.admin.settings.homeBuffer} type="number" inputMode="numeric" min={0} step={5} value={v.home_buffer_min} onChange={num('home_buffer_min')} />
+              <Input label={t.admin.settings.homeBuffer} type="number" inputMode="numeric" min={0} step={5} value={v.home_buffer_min} max={LIMITS.home_buffer_min[1]} onChange={num('home_buffer_min', ...LIMITS.home_buffer_min)} />
             </div>
           </Card>
 
@@ -120,8 +130,8 @@ export default function Settings() {
               ))}
             </Select>
             <div className={s.formRow}>
-              <Input label={t.admin.settings.daysAhead} type="number" inputMode="numeric" min={1} max={180} value={v.days_ahead} onChange={num('days_ahead', 1)} />
-              <Input label={t.admin.settings.loyaltyTarget} type="number" inputMode="numeric" min={1} max={20} value={v.loyalty_target} onChange={num('loyalty_target', 1)} />
+              <Input label={t.admin.settings.daysAhead} type="number" inputMode="numeric" min={1} max={LIMITS.days_ahead[1]} value={v.days_ahead} onChange={num('days_ahead', ...LIMITS.days_ahead)} />
+              <Input label={t.admin.settings.loyaltyTarget} type="number" inputMode="numeric" min={1} max={LIMITS.loyalty_target[1]} value={v.loyalty_target} onChange={num('loyalty_target', ...LIMITS.loyalty_target)} />
             </div>
           </Card>
         </div>

@@ -1,6 +1,6 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js';
 import type { DataApi } from './api';
-import { validateSignUp } from './rules';
+import { validateProfile, validateSignUp } from './rules';
 import {
   ApiError,
   type AgendaItem,
@@ -31,15 +31,29 @@ const CODES: ErrorCode[] = [
   'home_disabled',
   'no_reward',
   'address_required',
+  'too_many_bookings',
+  'rate_limited',
+  'captcha_failed',
+  'invalid_input',
   'not_signed_in',
   'not_allowed',
   'not_found',
 ];
 
+/** Postgres / PostgREST codes that mean something specific to the app. */
+const PG_CODES: Record<string, ErrorCode> = {
+  '42501': 'not_allowed', // permission denied / row-level security
+  PGRST301: 'not_signed_in', // expired or invalid JWT
+  '23P01': 'slot_taken', // exclusion constraint
+  '23514': 'invalid_input', // check constraint
+  '22007': 'invalid_input', // bad timestamp
+  '22001': 'invalid_input', // value too long
+};
+
 /** SQL functions raise their error code as the message; map it back. */
-function fail(e: Pick<PostgrestError, 'message'> | { message?: string } | null): never {
-  const msg = e?.message ?? '';
-  const code = CODES.find((c) => msg === c || msg.includes(c)) ?? 'unknown';
+function fail(e: Partial<Pick<PostgrestError, 'message' | 'code'>> | null): never {
+  const msg = (e?.message ?? '').trim();
+  const code = (e?.code && PG_CODES[e.code]) || CODES.find((c) => msg === c) || 'unknown';
   throw new ApiError(code, msg);
 }
 
@@ -50,14 +64,18 @@ const hhmm = (t: string) => t.slice(0, 5);
 export function createSupabaseApi(url: string, anonKey: string): DataApi {
   const sb = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
 
+  let current: SessionUser | null = null;
+  const listeners = new Set<(u: SessionUser | null) => void>();
+  let channelSeq = 0;
+
   async function loadUser(): Promise<SessionUser | null> {
     const {
       data: { session },
     } = await sb.auth.getSession();
-    if (!session) return null;
+    if (!session) return (current = null);
     const { data, error } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-    if (error || !data) return null;
-    return { ...(data as Profile), email: session.user.email ?? '' };
+    if (error || !data) return (current = null);
+    return (current = { ...(data as Profile), email: session.user.email ?? '' });
   }
   async function uid(): Promise<string> {
     const {
@@ -72,12 +90,16 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
 
     getSession: loadUser,
     onAuthChange(cb) {
+      listeners.add(cb);
       const { data } = sb.auth.onAuthStateChange((event) => {
         if (event === 'TOKEN_REFRESHED') return;
         // never call Supabase inside this callback directly (it can deadlock): defer
         setTimeout(() => void loadUser().then(cb), 0);
       });
-      return () => data.subscription.unsubscribe();
+      return () => {
+        listeners.delete(cb);
+        data.subscription.unsubscribe();
+      };
     },
     async signUp(input) {
       const clean = validateSignUp(input);
@@ -90,7 +112,7 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
         } catch {
           /* no body */
         }
-        fail({ message: code ?? error.message });
+        fail({ message: code ?? '' });
       }
       return api.signIn(clean.email, clean.password);
     },
@@ -98,9 +120,18 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
       const e = email.trim().toLocaleLowerCase('en');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new ApiError('invalid_email');
       const { error } = await sb.auth.signInWithPassword({ email: e, password });
-      if (error) throw new ApiError('wrong_password', error.message);
+      if (error) {
+        // only a credentials failure says "wrong password"; outages and throttling say so honestly
+        if (error.code === 'invalid_credentials' || error.status === 400) throw new ApiError('wrong_password', error.message);
+        if (error.status === 429) throw new ApiError('rate_limited', error.message);
+        throw new ApiError('unknown', error.message);
+      }
       const u = await loadUser();
-      if (!u) throw new ApiError('unknown');
+      if (!u) {
+        // signed in but no profile could be read: do not leave a half-session behind
+        await sb.auth.signOut();
+        throw new ApiError('unknown');
+      }
       return u;
     },
     async signOut() {
@@ -108,13 +139,27 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
     },
     async updateProfile(patch) {
       const id = await uid();
-      const full_name = patch.full_name.trim();
-      const phone = patch.phone.trim();
-      if (!full_name) throw new ApiError('missing_name');
-      if (!phone) throw new ApiError('missing_phone');
+      const { full_name, phone } = validateProfile(patch);
       const { error } = await sb.from('profiles').update({ full_name, phone }).eq('id', id);
       if (error) fail(error);
-      return (await loadUser())!;
+      const u = await loadUser();
+      if (!u) throw new ApiError('not_signed_in');
+      // a profile edit is not an auth event, so tell listeners ourselves
+      listeners.forEach((l) => l(u));
+      return u;
+    },
+    async requestPasswordReset(email) {
+      const e = email.trim().toLocaleLowerCase('en');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new ApiError('invalid_email');
+      const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: `${window.location.origin}/reset` });
+      if (error?.status === 429) throw new ApiError('rate_limited', error.message);
+      // any other outcome looks the same, so the form cannot be used to probe for accounts
+    },
+    async updatePassword(password) {
+      if (password.length < 6 || new TextEncoder().encode(password).length > 72) throw new ApiError('weak_password');
+      await uid();
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw new ApiError(error.code === 'weak_password' ? 'weak_password' : 'unknown', error.message);
     },
 
     async listServices(o) {
@@ -171,6 +216,10 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
     },
 
     async agenda({ from, to }) {
+      // row-level security would quietly return a client's own rows; the contract is owner-only
+      const me = current ?? (await loadUser());
+      if (!me) throw new ApiError('not_signed_in');
+      if (me.role !== 'owner') throw new ApiError('not_allowed');
       const { data, error } = await sb
         .from('bookings')
         .select(`*, service:services(${SERVICE_SUMMARY}), customer:profiles(full_name, phone)`)
@@ -222,14 +271,15 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
       const { error } = await sb.from('settings').update(settings).eq('id', true);
       if (error) fail(error);
     },
-    subscribeBookings(cb) {
+    subscribeBookings(cb, onState) {
+      // a fresh name per subscription: re-subscribing must never race the old channel's teardown
       const channel = sb
-        .channel('agenda-bookings')
+        .channel(`agenda-bookings-${++channelSeq}-${Date.now()}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
           if (payload.eventType === 'DELETE') return;
           cb({ type: payload.eventType === 'INSERT' ? 'insert' : 'update', booking: payload.new as Booking });
         })
-        .subscribe();
+        .subscribe((status) => onState?.(status === 'SUBSCRIBED'));
       return () => {
         void sb.removeChannel(channel);
       };

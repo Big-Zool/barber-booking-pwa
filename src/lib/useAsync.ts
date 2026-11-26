@@ -4,7 +4,8 @@ export type AsyncState<T> = {
   data: T | undefined;
   error: unknown;
   loading: boolean;
-  reload: () => Promise<void>;
+  /** Runs the loader again and resolves with the fresh data (undefined if it failed or was superseded). */
+  reload: () => Promise<T | undefined>;
   setData: (fn: (d: T | undefined) => T | undefined) => void;
 };
 
@@ -24,8 +25,10 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList): AsyncSt
     try {
       const d = await fnRef.current();
       if (id === seq.current) setDataState(d);
+      return d;
     } catch (e) {
       if (id === seq.current) setError(e);
+      return undefined;
     } finally {
       if (id === seq.current) setLoading(false);
     }

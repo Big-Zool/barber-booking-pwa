@@ -28,26 +28,58 @@ The `signup` edge function creates users that are already confirmed (no confirma
 
 ```bash
 supabase functions deploy signup
-```
-
-It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which Supabase provides to edge functions automatically. The service role key never reaches the browser.
-
-Lock the function to your site's origin(s):
-
-```bash
 supabase secrets set ALLOWED_ORIGINS=https://your-site.pages.dev,https://your-domain.com
 ```
 
+`ALLOWED_ORIGINS` is **required**: without it the function refuses every request. A trailing slash is fine. It is a browser (CORS) control, not bot protection; scripts can send any `Origin` they like.
+
+It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, which Supabase provides to edge functions automatically. The service role key never reaches the browser.
+
+### 3a. Turn off direct sign-ups (required)
+
+In **Authentication → Sign In / Providers → Email**:
+
+1. Turn **Allow new users to sign up** off. Otherwise anyone can register through Supabase's own endpoint and skip the function's validation, origin list and rate limit.
+2. Leave **Confirm email** off (accounts are created confirmed by the function).
+
+Check it worked: this must answer with an error, not a new user.
+
+```bash
+curl -s -X POST "https://<project-ref>.supabase.co/auth/v1/signup" \
+  -H "apikey: <anon key>" -H "Content-Type: application/json" \
+  -d '{"email":"probe@example.com","password":"probe-12345"}'
+```
+
+As a second line of defence, the `profiles` table rejects any account without a phone number of at least six digits, which rolls such a sign-up back.
+
+### 3b. Password reset (required for "Forgot password?")
+
+1. **Authentication → URL Configuration**: set **Site URL** to your site and add `https://your-site/reset` to **Redirect URLs**.
+2. **Authentication → Emails**: the default "Reset password" template works. For real traffic, connect your own SMTP sender (the built-in one is rate-limited to a few mails per hour).
+
+The reset link signs the person in and lands on `/reset`, where they choose a new password. This is also how the real owner of an email address takes back an account someone else registered with it.
+
+### 3c. Human check (strongly recommended)
+
+1. Create a Cloudflare Turnstile widget for your domain.
+2. `supabase secrets set TURNSTILE_SECRET_KEY=<secret key>`
+3. Add `VITE_TURNSTILE_SITE_KEY=<site key>` to the site's environment variables and redeploy.
+
+With the secret set, the function refuses any sign-up without a valid token; with the site key set, the sign-up form shows the widget.
+
+### What protects sign-up and booking
+
+| Risk | Protection |
+| --- | --- |
+| One fake account books every slot | `book()` allows at most 3 upcoming bookings per client (`too_many_bookings`) |
+| Scripted sign-ups | Turnstile (3c), plus 5 sign-ups per 10 minutes per client address, counted in Postgres (`signup_attempts`) so every function instance shares it |
+| Someone registers your email first | Password reset (3b) |
+| Huge names, notes, addresses | Length limits on `profiles` and `bookings`, checked again in `book()` |
+| Appointment history scraping | `get_busy(day)` only answers days inside the booking window |
+
 ### Sign-up trade-offs (by design)
 
-The brief asks for accounts with no confirmation email and for a clear "email already used" message. That means:
-
-- nobody proves they own the email they sign up with, and
-- the sign-up form reveals whether an email already has an account.
-
-The function narrows the abuse surface with input validation, an origin allowlist (`ALLOWED_ORIGINS`) and a per-IP throttle (5 sign-ups per 10 minutes per instance). For a public launch, add a CAPTCHA (for example Cloudflare Turnstile) to the sign-up form and verify its token inside this function before `createUser`; Supabase's built-in Attack Protection covers its own auth endpoints, not custom functions. If you later want proven emails, set `email_confirm: false` in `functions/signup/index.ts` and turn **Confirm email** on.
-
-Recommended in **Authentication → Sign In / Providers → Email**: turn **Confirm email** off and **Allow new users to sign up** off. Sign-ups then only go through the edge function, which applies the app's validation.
+The brief asks for accounts with no confirmation email and for a clear "email already used" message. That means nobody proves they own the email they sign up with, and the sign-up form reveals whether an email has an account. The protections above limit the damage; to remove the trade-off, set `email_confirm: false` in `functions/signup/index.ts` and turn **Confirm email** on.
 
 ## 4. Point the app at Supabase
 
@@ -58,7 +90,7 @@ VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon public key>
 ```
 
-Restart `npm run dev`. The app now uses `src/data/supabaseApi.ts` instead of the mock. For Cloudflare Pages, add the same two variables under **Settings → Environment variables** and redeploy.
+Restart `npm run dev`. The app now uses `src/data/supabaseApi.ts` instead of the mock. For Cloudflare Pages, add the same two variables under **Settings → Environment variables**, plus `VITE_SITE_URL` (your public address, used for the share image) and, if you use it, `VITE_TURNSTILE_SITE_KEY`, then redeploy.
 
 ## 5. Make an account the owner
 
@@ -80,11 +112,12 @@ Roles cannot be changed from the app: clients may only update their own name and
 | --- | --- |
 | Tables `profiles`, `services`, `hours`, `settings` (one row), `bookings` | `migrations/…_schema.sql` |
 | Row-level security on every table | same file, "Row-level security" |
-| `get_busy(day)` – taken ranges only, no client details | public |
-| `book(...)` – validates service, mode, hours, window, overlap, reward; computes price and travel fee | signed-in users |
+| `get_busy(day)` – taken ranges only, no client details, booking window only | public |
+| `book(...)` – validates service, mode, hours (as real instants, so daylight-saving days are right), slot grid, window, overlap, per-client cap, reward; computes price and travel fee | signed-in users |
 | `cancel_booking(id)` – own future booking, or any booking for the owner | signed-in users |
 | `set_booking_status(id, status)`, `customers_overview()`, `reorder_services(ids)` | owner only |
-| `loyalty_for(user_id)` – self, or anyone for the owner | signed-in users |
+| `loyalty_for(user_id)` – self, or anyone for the owner. A ledger: stamps earned by paid done visits minus `reward_cost` of rewards not cancelled | signed-in users |
+| `signup_rate_check(key, max, window)` – durable sign-up throttle | service role only |
 | Realtime on `bookings` for the agenda | `supabase_realtime` publication |
 | `signup` edge function | `functions/signup/index.ts` |
 

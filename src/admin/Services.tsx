@@ -5,6 +5,7 @@ import { NATIVE, type Lang } from '../i18n/types';
 import { useData } from '../data/context';
 import type { Service, ServiceInput } from '../data/types';
 import { useAsync } from '../lib/useAsync';
+import { LIMITS } from '../data/rules';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Badge, Kbd } from '../ui/Badge';
@@ -45,8 +46,13 @@ export default function Services() {
     if (j < 0 || j >= next.length) return;
     [next[i], next[j]] = [next[j]!, next[i]!];
     q.setData(() => next.map((x, k) => ({ ...x, sort: k + 1 })));
-    await api.reorderServices(next.map((x) => x.id));
-    void reloadPublic();
+    try {
+      await api.reorderServices(next.map((x) => x.id));
+      void reloadPublic();
+    } catch {
+      toast.show(t.common.error, 'error');
+      void q.reload();
+    }
   }
 
   return (
@@ -138,7 +144,7 @@ function ServiceEditor({ initial, onSaved }: { initial: ServiceInput; onSaved: (
       const saved = await api.saveService({
         ...v,
         price: Math.max(0, Math.round(Number(v.price) || 0)),
-        duration_min: Math.max(5, Math.round(Number(v.duration_min) || 30)),
+        duration_min: Math.min(LIMITS.duration[1], Math.max(LIMITS.duration[0], Math.round(Number(v.duration_min) || 30))),
       });
       onSaved(saved, false);
     } catch {
@@ -219,7 +225,8 @@ function ServiceEditor({ initial, onSaved }: { initial: ServiceInput; onSaved: (
           label={t.admin.services.duration}
           type="number"
           inputMode="numeric"
-          min={5}
+          min={LIMITS.duration[0]}
+          max={LIMITS.duration[1]}
           step={5}
           value={v.duration_min}
           onChange={(e) => set('duration_min', Number(e.target.value))}

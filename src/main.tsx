@@ -8,6 +8,10 @@ import './styles/global.css';
 import './styles/motion.css';
 import { I18nProvider } from './i18n';
 import App from './App';
+import { installChunkReload } from './ui/ErrorBoundary';
+
+// a tab left open across a deploy reloads once instead of failing on a missing chunk
+installChunkReload();
 
 // offline worker: app shell and fonts cached, data from the network first
 if ('serviceWorker' in navigator && import.meta.env.PROD) registerSW({ immediate: true });

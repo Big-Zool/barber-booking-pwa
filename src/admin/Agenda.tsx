@@ -40,27 +40,38 @@ export default function Agenda() {
   );
   const q = useAsync(() => api.agenda(range), [range.from, range.to]);
 
-  // live: new bookings slide in with a coral edge; cancellations drop out
+  // live: new bookings slide in with a coral edge; cancellations drop out.
+  // `t` and the reloader live in refs so switching language never tears the feed down.
   const reload = useRef(q.reload);
   reload.current = q.reload;
+  const tRef = useRef(t);
+  tRef.current = t;
+  const [live, setLive] = useState(false);
   useEffect(
     () =>
       api.subscribeBookings(async (e) => {
-        await reload.current();
+        const rows = await reload.current();
+        const words = tRef.current.admin.agenda;
+        // the name comes from the reload we just did (it is absent if the booking is outside the view)
+        const name = rows?.find((x) => x.id === e.booking.id)?.customer?.full_name ?? '';
+        const say = (tpl: string) => toast.show(fill(tpl, { name }).replace(/[:：]\s*$/, ''));
         if (e.type === 'insert') {
           setFresh((x) => new Set(x).add(e.booking.id));
-          window.setTimeout(() => setFresh((x) => {
-            const n = new Set(x);
-            n.delete(e.booking.id);
-            return n;
-          }), 2000);
-          const name = await api.agenda({ from: e.booking.starts_at, to: new Date(Date.parse(e.booking.starts_at) + 1000).toISOString() }).then((xs) => xs.find((x) => x.id === e.booking.id)?.customer?.full_name ?? '');
-          toast.show(fill(t.admin.agenda.newBooking, { name }));
+          window.setTimeout(
+            () =>
+              setFresh((x) => {
+                const n = new Set(x);
+                n.delete(e.booking.id);
+                return n;
+              }),
+            2000,
+          );
+          say(words.newBooking);
         } else if (e.booking.status === 'cancelled') {
-          toast.show(fill(t.admin.agenda.cancelledBooking, { name: '' }).replace(/:\s*$/, ''));
+          say(words.cancelledBooking);
         }
-      }),
-    [api, toast, t],
+      }, setLive),
+    [api, toast],
   );
 
   useEffect(() => {
@@ -94,9 +105,9 @@ export default function Agenda() {
       <div className={s.head}>
         <div className={s.headLeft}>
           <h1 className="t-heading">{t.admin.agenda.title}</h1>
-          <span className={s.live}>
-            <span className={s.liveDot} aria-hidden />
-            {t.admin.agenda.live}
+          <span className={s.live} role="status">
+            <span className={live ? s.liveDot : s.deadDot} aria-hidden />
+            {live ? t.admin.agenda.live : t.admin.agenda.offline}
           </span>
         </div>
       </div>
@@ -195,7 +206,15 @@ function AgendaRow({ b, fresh, onStatus, onCancel }: { b: AgendaItem; fresh: boo
         </span>
         <span className={`${s.bMeta} ${s.bPlace}`}>
           {b.mode === 'home' ? <Car aria-hidden /> : <Store aria-hidden />}
-          {b.mode === 'home' ? `${t.common.home}${b.address ? ` · ${b.address}` : ''}` : t.common.studio}
+          <span>
+            {b.mode === 'home' ? t.common.home : t.common.studio}
+            {b.mode === 'home' && b.address && (
+              <>
+                {' · '}
+                <bdi dir="auto">{b.address}</bdi>
+              </>
+            )}
+          </span>
         </span>
         <span className={s.bBadges}>
           <StatusBadge status={b.status} />

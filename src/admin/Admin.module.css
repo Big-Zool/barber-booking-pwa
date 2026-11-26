@@ -19,13 +19,14 @@
 }
 .side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 8px 4px; }
+.stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; padding: 8px 4px; }
 
 .live { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ash); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
 [lang='ar'] .live { letter-spacing: 0; }
 .liveDot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
 .liveDot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--coral); animation: ping 1.6s var(--ease-out) infinite; }
 .liveDot { animation: pulse 2.4s ease-in-out infinite; }
+.deadDot { width: 8px; height: 8px; border-radius: 50%; background: var(--smoke); }
 
 /* day strip (agenda) */
 .days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
@@ -36,8 +37,8 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 56px;
-  padding: 8px 2px;
+  min-width: 56px;
+  padding: 8px 6px;
   border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--ink);
@@ -47,7 +48,7 @@
 }
 .day:hover { border-color: rgba(255,255,255,.3); }
 .dayOn { background: var(--ember); border-color: var(--coral); }
-.dayWd { font-size: 11px; color: var(--ash); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dayWd { font-size: 11px; color: var(--ash); white-space: nowrap; }
 .dayNum { font-family: var(--font-mono); font-size: 18px; }
 .dayClosed { opacity: .45; }
 .dayToday .dayWd { color: var(--white); font-weight: 600; }
@@ -109,13 +110,13 @@
 .clientGrid { display: grid; gap: 12px; }
 @media (min-width: 760px) { .clientGrid { grid-template-columns: 1fr 1fr; } }
 .client { display: flex; flex-direction: column; gap: 10px; }
-.clientTop { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
-.clientName { font-size: 16px; font-weight: 500; }
+.clientTop { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; align-items: flex-start; }
+.clientName { min-width: 0; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
 .clientMeta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ash); }
-.phone { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ash); text-decoration: none; font-family: var(--font-mono); font-size: 13px; direction: ltr; }
+.phone { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; min-height: 32px; color: var(--ash); text-decoration: none; font-family: var(--font-mono); font-size: 13px; }
 .phone:hover { color: var(--white); }
 .phone svg { width: 14px; height: 14px; }
-.rewardFlag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--r-badge); background: var(--ember); color: var(--white); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.rewardFlag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--r-badge); background: var(--ember); color: var(--white); font-size: 12px; font-weight: 500; }
 .rewardFlag svg { width: 13px; height: 13px; }
 
 /* services */

@@ -5,9 +5,10 @@ import { Atmosphere } from '../ui/Atmosphere';
 import { TopBar } from '../ui/TopBar';
 import { TabBar } from '../ui/TabBar';
 import { LangSwitch } from '../ui/LangSwitch';
+import { PublicGate } from './PublicGate';
 import s from './ClientLayout.module.css';
 
-const FULL = new Set(['/login', '/confirmed']);
+const FULL = new Set(['/login', '/confirmed', '/reset']);
 
 export default function ClientLayout() {
   const { t } = useI18n();
@@ -22,7 +23,9 @@ export default function ClientLayout() {
       )}
       <TopBar homeLabel={t.nav.homeLink} right={<LangSwitch />} />
       <main id="main" className={s.main}>
-        <Outlet />
+        <PublicGate>
+          <Outlet />
+        </PublicGate>
       </main>
       <TabBar
         label={t.nav.mainLabel}

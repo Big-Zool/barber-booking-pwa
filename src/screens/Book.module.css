@@ -3,7 +3,17 @@
 .counter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nav { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nav > button { flex: none; }
-.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 0 4px; }
+/* a soft fade on the trailing edge shows there is more to scroll, instead of a chip cut mid-letter */
+.chips {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 0 4px;
+  padding-inline-end: 28px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+[dir='rtl'] .chips {
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
 .chips::-webkit-scrollbar { display: none; }
 .chip {
   /* 44px hit area around a smaller visual pill */
@@ -53,8 +63,8 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 68px;
-  padding: 12px 4px;
+  min-width: 68px;
+  padding: 12px 8px;
   border: 1px solid var(--edge);
   border-radius: 12px;
   background: var(--ink);
@@ -63,9 +73,9 @@
   transition: background-color var(--t-base) var(--ease-out), border-color var(--t-base);
 }
 .day:hover:not(:disabled) { border-color: rgba(255,255,255,.3); }
-.dayWd { font-size: 12px; color: var(--ash); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dayWd { font-size: 12px; color: var(--ash); white-space: nowrap; }
 .dayNum { font-family: var(--font-mono); font-size: 22px; line-height: 1.1; }
-.dayMon { font-size: 11px; color: var(--ash); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dayMon { font-size: 11px; color: var(--ash); white-space: nowrap; }
 .dayOn { background: var(--ember); border-color: rgba(255,99,99,.6); }
 .dayOn .dayWd, .dayOn .dayMon { color: var(--white); }
 .dayClosed {

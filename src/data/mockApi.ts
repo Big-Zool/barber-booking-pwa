@@ -1,6 +1,6 @@
 import type { DataApi } from './api';
 import { DEMO_ACCOUNTS, SEED_HOURS, SEED_SERVICES, SEED_SETTINGS } from './seed';
-import { holdsTime, loyaltyFrom, planBooking, validateSignUp } from './rules';
+import { badHoursDay, holdsTime, isEmail, loyaltyFrom, planBooking, validateProfile, validateService, validateSettings, validateSignUp } from './rules';
 import {
   ApiError,
   type AgendaItem,
@@ -14,7 +14,7 @@ import {
   type Settings,
 } from './types';
 import { addDays, dayKey, weekdayOf, zonedToUtc } from '../lib/time';
-import { computeSlots } from '../lib/slots';
+import { computeSlots, overlaps } from '../lib/slots';
 
 export interface KV {
   getItem(key: string): string | null;
@@ -91,6 +91,7 @@ async function seed(now: number): Promise<Db> {
       price: svc.price,
       travel_fee: mode === 'home' ? SEED_SETTINGS.travel_fee : 0,
       reward_used: false,
+      reward_cost: 0,
       status,
       created_at: iso(Math.min(start, now) - 3 * 86_400_000),
     });
@@ -252,10 +253,7 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
     async updateProfile(patch) {
       await sleep(latency);
       const [db, u] = await me();
-      const full_name = patch.full_name.trim();
-      const phone = patch.phone.trim();
-      if (!full_name) throw new ApiError('missing_name');
-      if (!phone) throw new ApiError('missing_phone');
+      const { full_name, phone } = validateProfile(patch);
       const p = db.profiles.find((x) => x.id === u.id)!;
       p.full_name = full_name;
       p.phone = phone;
@@ -263,11 +261,30 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
       await notifyAuth();
       return sessionUser(db)!;
     },
+    async requestPasswordReset(email) {
+      await sleep(latency);
+      // the demo cannot send mail; it answers the same way whether or not the account exists
+      if (!isEmail(email.trim())) throw new ApiError('invalid_email');
+    },
+    async updatePassword(password) {
+      await sleep(latency);
+      const [db, u] = await me();
+      if (password.length < 6 || new TextEncoder().encode(password).length > 72) throw new ApiError('weak_password');
+      db.users.find((x) => x.id === u.id)!.pw = await hash(password);
+      save(db);
+    },
 
     async listServices(o) {
       await sleep(latency);
       const db = await load();
-      return db.services.filter((s) => o?.includeInactive || s.active).sort((a, b) => a.sort - b.sort);
+      const u = sessionUser(db);
+      // like the row-level policy: hidden services show to the owner, and to a client only if in their history
+      const canSee = (s: Service) =>
+        s.active ||
+        (!!o?.includeInactive &&
+          !!u &&
+          (u.role === 'owner' || db.bookings.some((b) => b.customer_id === u.id && b.service_id === s.id)));
+      return db.services.filter(canSee).sort((a, b) => a.sort - b.sort);
     },
     async getHours() {
       return (await load()).hours.slice().sort((a, b) => a.weekday - b.weekday);
@@ -278,11 +295,16 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
     async getBusy(day) {
       await sleep(latency / 2);
       const db = await load();
+      // only the booking window is answered, as on the server
+      const today = dayKey(now());
+      if (day < today || day > addDays(today, Math.max(db.settings.days_ahead, 1) - 1)) return [];
       const from = zonedToUtc(day, 0);
-      const to = zonedToUtc(addDays(day, 1), 0);
+      // reach past midnight by the travel buffer, so a late home visit sees next-day bookings
+      const to = zonedToUtc(addDays(day, 1), 0) + db.settings.home_buffer_min * MIN;
       return db.bookings
         .filter(holdsTime)
         .filter((b) => Date.parse(b.starts_at) < to && Date.parse(b.block_end) > from)
+        .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
         .map((b) => ({ start: b.starts_at, end: b.block_end }));
     },
 
@@ -299,6 +321,8 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
         busy,
         now: now(),
         rewardAvailable: loyaltyOf(db, u.id).available,
+        activeUpcoming: db.bookings.filter((b) => b.customer_id === u.id && b.status === 'booked' && Date.parse(b.starts_at) > now()).length,
+        isOwner: u.role === 'owner',
       });
       const b: Booking = {
         id: uid(),
@@ -313,6 +337,7 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
         price: plan.price,
         travel_fee: plan.travel_fee,
         reward_used: input.use_reward,
+        reward_cost: plan.reward_cost,
         status: 'booked',
         created_at: new Date(now()).toISOString(),
       };
@@ -368,6 +393,14 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
       const db = await owner();
       const b = db.bookings.find((x) => x.id === id);
       if (!b) throw new ApiError('not_found');
+      // bringing a cancelled booking back must not land on someone else's time
+      if (status !== 'cancelled' && b.status === 'cancelled') {
+        const mine = { start: Date.parse(b.starts_at), end: Date.parse(b.block_end) };
+        const clash = db.bookings.some(
+          (x) => x.id !== b.id && holdsTime(x) && overlaps(mine, { start: Date.parse(x.starts_at), end: Date.parse(x.block_end) }),
+        );
+        if (clash) throw new ApiError('slot_taken');
+      }
       b.status = status;
       save(db);
       emit({ type: 'update', booking: b });
@@ -394,7 +427,9 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
     async saveService(input) {
       await sleep(latency);
       const db = await owner();
+      validateService(input);
       const existing = input.id ? db.services.find((s) => s.id === input.id) : undefined;
+      if (input.id && !existing) throw new ApiError('not_found');
       if (existing) {
         Object.assign(existing, input, { id: existing.id, sort: input.sort ?? existing.sort });
         save(db);
@@ -409,6 +444,10 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
       await sleep(latency);
       const db = await owner();
       db.services = db.services.filter((s) => s.id !== id);
+      // like ON DELETE SET NULL: old bookings keep their price and time
+      db.bookings.forEach((b) => {
+        if (b.service_id === id) b.service_id = null;
+      });
       save(db);
     },
     async reorderServices(ids) {
@@ -422,17 +461,20 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
     async saveHours(hours) {
       await sleep(latency);
       const db = await owner();
+      if (hours.length !== 7 || badHoursDay(hours) !== null) throw new ApiError('invalid_input');
       db.hours = hours.map((h) => ({ ...h }));
       save(db);
     },
     async saveSettings(settings) {
       await sleep(latency);
       const db = await owner();
+      validateSettings(settings);
       db.settings = { ...settings };
       save(db);
     },
-    subscribeBookings(cb) {
+    subscribeBookings(cb, onState) {
       bookingListeners.add(cb);
+      onState?.(true);
       return () => bookingListeners.delete(cb);
     },
   };

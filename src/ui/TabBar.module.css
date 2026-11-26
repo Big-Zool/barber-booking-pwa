@@ -60,3 +60,12 @@
   font-weight: 500;
   line-height: 1.2;
 }
+
+/* narrow phones (360px and below): five dashboard tabs still fit their Russian and Turkish labels */
+@media (max-width: 370px) {
+  .wrap { padding-inline: 8px; }
+  .bar { padding: 4px; }
+  .pill { inset-block: 4px; inset-inline-start: 4px; width: calc((100% - 8px) / var(--n)); }
+  .item { padding-inline: 1px; }
+  .label { font-size: 10px; letter-spacing: -0.1px; }
+}

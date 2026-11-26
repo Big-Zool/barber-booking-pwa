@@ -33,7 +33,7 @@ export default function Profile() {
             <div className={s.row}>
               <h2 className="t-sub">{t.loyalty.title}</h2>
               {loyalty.data && (
-                <Kbd>
+                <Kbd dir="ltr">
                   {loyalty.data.stamps} / {loyalty.data.target}
                 </Kbd>
               )}
@@ -101,7 +101,7 @@ export default function Profile() {
 
 function DetailsForm() {
   const { t } = useI18n();
-  const { api, user } = useData();
+  const { api, user, setUser } = useData();
   const toast = useToast();
   const [v, setV] = useState({ full_name: user?.full_name ?? '', phone: user?.phone ?? '' });
   const [err, setErr] = useState<{ name?: string; phone?: string }>({});
@@ -119,7 +119,8 @@ function DetailsForm() {
           setErr({});
           setBusy(true);
           try {
-            await api.updateProfile(v);
+            // the adapter returns the saved profile; do not rely on an auth event arriving
+            setUser(await api.updateProfile(v));
             toast.show(t.profile.saved);
           } catch (ex) {
             const c = errorCode(ex);

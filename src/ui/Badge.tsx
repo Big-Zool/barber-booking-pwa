@@ -12,6 +12,11 @@ export function Badge({ tone = 'neutral', children, className, ...rest }: { tone
 }
 
 /** Small Geist Mono key cap for durations and counters. */
-export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
-  return <kbd className={[s.kbd, className].filter(Boolean).join(' ')}>{children}</kbd>;
+export function Kbd({ children, className, dir }: { children: ReactNode; className?: string; dir?: 'ltr' | 'rtl' | 'auto' }) {
+  // pass dir="ltr" for pure counters like "3 / 6"; phrases keep the page direction
+  return (
+    <kbd className={[s.kbd, className].filter(Boolean).join(' ')} dir={dir}>
+      {children}
+    </kbd>
+  );
 }
