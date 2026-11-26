@@ -435,6 +435,23 @@ $$;
 revoke execute on function public.signup_rate_check(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.signup_rate_check(text, integer, integer) to service_role;
 
+-- Same answer without recording an attempt (used to look at the site-wide count first).
+create or replace function public.signup_rate_peek(p_key text, p_max integer, p_window_sec integer)
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select case when count(*) >= p_max
+    then greatest(1, ceil(extract(epoch from (min(at) + make_interval(secs => p_window_sec) - now())))::integer)
+    else 0 end
+  from public.signup_attempts
+  where key = p_key and at > now() - make_interval(secs => p_window_sec);
+$$;
+revoke execute on function public.signup_rate_peek(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.signup_rate_peek(text, integer, integer) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- Function access
 -- ---------------------------------------------------------------------------

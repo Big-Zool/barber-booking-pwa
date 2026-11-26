@@ -108,13 +108,14 @@ Deno.serve(async (req) => {
     });
 
     // only well-formed requests count against the limit, so typos do not lock anyone out
-    // site-wide ceiling first, so a request it refuses does not use up the caller's own attempts
-    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
+    // 1. look at the site-wide count without recording, so a refusal here costs the caller nothing
+    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_peek', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
     if (globalErr) return json(500, { code: 'unknown' });
     if (typeof busy === 'number' && busy > 0) {
       console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : '; refusing more until TURNSTILE_SECRET_KEY is set or the hour passes'}`);
       if (!TURNSTILE_SECRET) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(busy) });
     }
+    // 2. per-caller limits
     for (const [key, max, windowSec] of LIMITS) {
       const { data: wait, error: rateErr } = await admin.rpc('signup_rate_check', {
         p_key: key(ip, email),
@@ -124,6 +125,8 @@ Deno.serve(async (req) => {
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
     }
+    // 3. only requests that passed their own limits count toward the site-wide total
+    await admin.rpc('signup_rate_check', { p_key: 'global', p_max: 1_000_000, p_window_sec: GLOBAL[1] });
 
     const { data, error } = await admin.auth.admin.createUser({
       email,
