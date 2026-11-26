@@ -72,7 +72,7 @@ With the secret set, the function refuses any sign-up without a valid token; wit
 | Risk | Protection |
 | --- | --- |
 | One fake account books every slot | `book()` allows at most 3 upcoming bookings per client (`too_many_bookings`) |
-| Scripted sign-ups | Turnstile (3c), plus 5 sign-ups per 10 minutes per client address, counted in Postgres (`signup_attempts`) so every function instance shares it |
+| Scripted sign-ups | Turnstile (3c); 5 sign-ups per 10 minutes per client address and 3 per hour per email, counted in Postgres (`signup_attempts`) so every function instance shares it; and, until Turnstile is set up, a site-wide ceiling of 100 sign-ups per hour |
 | Someone registers your email first | Password reset (3b) |
 | Huge names, notes, addresses | Length limits on `profiles` and `bookings`, checked again in `book()` |
 | Appointment history scraping | `get_busy(day)` only answers days inside the booking window |

@@ -22,9 +22,10 @@ const LIMITS: [key: (ip: string, email: string) => string, max: number, windowSe
   [(ip) => `ip:${ip}`, 5, 600],
   [(_ip, email) => `email:${email}`, 3, 3600],
 ];
-// Site-wide volume is only a warning in the logs: a hard global limit would let one
-// attacker lock every real customer out. Turnstile is the control for bulk sign-ups.
-const GLOBAL_WARN: [max: number, windowSec: number] = [100, 3600];
+// Site-wide volume. With Turnstile configured, the human check is the control for bulk
+// sign-ups and this is only a warning in the logs (a hard limit would let one attacker lock
+// every real customer out). Without Turnstile there is no other ceiling, so it is enforced.
+const GLOBAL: [max: number, windowSec: number] = [100, 3600];
 
 function corsFor(origin: string | null) {
   const allow = ANY_ORIGIN ? '*' : origin && ALLOWED.includes(origin) ? origin : (ALLOWED[0] ?? 'null');
@@ -116,9 +117,11 @@ Deno.serve(async (req) => {
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
     }
-    const { data: busy } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL_WARN[0], p_window_sec: GLOBAL_WARN[1] });
+    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
+    if (globalErr) return json(500, { code: 'unknown' });
     if (typeof busy === 'number' && busy > 0) {
-      console.warn(`signup: more than ${GLOBAL_WARN[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : ' and TURNSTILE_SECRET_KEY is not set'}`);
+      console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : '; refusing more until TURNSTILE_SECRET_KEY is set or the hour passes'}`);
+      if (!TURNSTILE_SECRET) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(busy) });
     }
 
     const { data, error } = await admin.auth.admin.createUser({
