@@ -11,4 +11,4 @@
 - [x] Phase 9: motion pass + reduced motion
 - [x] Phase 10: Supabase migrations, RLS, functions, edge function, adapter, README
 - [x] Phase 11: PWA, share image, accessibility pass, bundle size check
-- [ ] Phase 12: screenshots in 4 languages x 2 widths, fixes, README
+- [x] Phase 12: screenshots in 4 languages x 2 widths, fixes, README

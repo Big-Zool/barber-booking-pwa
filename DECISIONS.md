@@ -40,3 +40,7 @@ One line per judgement call made while building.
 - `npm run size` checks first-load JavaScript against the 200 KB gzip budget (currently about 89 KB); the dashboard, the kit page and both data adapters are lazy chunks.
 - Accessibility: breadcrumb chips and segmented-control options now have 44px hit areas; the barber photo uses the barber's name as alt text.
 - Security review follow-ups: the signup function accepts an `ALLOWED_ORIGINS` allowlist and throttles per IP; anonymous visitors only read active services. Accounts created already confirmed and the explicit "email already used" message stay, because the brief requires them; `supabase/README.md` spells out the trade-off.
+- Phase 12 walk (136 screenshots, 17 screens × 4 languages × 390/1280px): the automated checks found no horizontal overflow, page errors or wrong `lang`/`dir`. The one clipped label was the Russian dashboard tab "Расписание"; the tab now says "График" (the Agenda page heading keeps "Расписание").
+- Text inputs and textareas default to `dir="auto"`, and owner-entered texts on Home (barber name, bio, address) carry `dir="auto"`, so Latin names and addresses keep their punctuation in the right place inside the Arabic UI.
+- Turkish uppercase eyebrows were checked live: CSS `text-transform` with `lang="tr"` renders "EVE HİZMET" with the dotted capital İ.
+- Full-page screenshots show the floating tab bar mid-page; that is how headless full-page capture treats `position: fixed`, not a layout bug.

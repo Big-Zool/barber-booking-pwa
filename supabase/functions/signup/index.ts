@@ -23,9 +23,15 @@ function corsFor(origin: string | null) {
 // Best-effort throttle per client IP (per function instance). Pair it with Supabase Attack Protection / CAPTCHA.
 const WINDOW_MS = 10 * 60_000;
 const MAX_PER_WINDOW = 5;
+const MAX_KEYS = 10_000;
 const hits = new Map<string, number[]>();
 function throttled(ip: string): boolean {
   const now = Date.now();
+  if (hits.size > MAX_KEYS) {
+    // keep memory bounded: drop expired keys, and everything if still too large
+    for (const [k, ts] of hits) if (!ts.some((x) => now - x < WINDOW_MS)) hits.delete(k);
+    if (hits.size > MAX_KEYS) hits.clear();
+  }
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   recent.push(now);
   hits.set(ip, recent);
@@ -41,7 +47,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json(405, { code: 'unknown' });
   if (ALLOWED.length && (!origin || !ALLOWED.includes(origin))) return json(403, { code: 'not_allowed' });
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'unknown';
+  // the right-most entry is the one added by Supabase's own proxy; earlier entries are client-supplied
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',').at(-1)?.trim() || 'unknown';
   if (throttled(ip)) return json(429, { code: 'unknown' });
 
   let body: Record<string, unknown>;

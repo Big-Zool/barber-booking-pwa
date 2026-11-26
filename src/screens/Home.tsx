@@ -64,8 +64,8 @@ export default function Home() {
           <img className={s.photo} src="/img/barber.jpg" alt={settings?.barber_name ?? ''} width={800} height={1000} loading="lazy" decoding="async" />
           <div className={s.barberText}>
             <p className="t-eyebrow t-ash">{t.home.barberRole}</p>
-            {settings ? <h2 className="t-heading-sm">{settings.barber_name}</h2> : <Skeleton h={28} w="50%" />}
-            {settings ? <p className="t-body t-ash">{settings.bio}</p> : <Skeleton h={44} />}
+            {settings ? <h2 className="t-heading-sm" dir="auto">{settings.barber_name}</h2> : <Skeleton h={28} w="50%" />}
+            {settings ? <p className="t-body t-ash" dir="auto">{settings.bio}</p> : <Skeleton h={44} />}
           </div>
         </Card>
       </Reveal>
@@ -213,7 +213,7 @@ export default function Home() {
                   rel="noreferrer"
                   className={s.link}
                 >
-                  <MapPin aria-hidden /> <span>{settings.studio_address}</span>
+                  <MapPin aria-hidden /> <span dir="auto">{settings.studio_address}</span>
                 </a>
               </li>
             )}

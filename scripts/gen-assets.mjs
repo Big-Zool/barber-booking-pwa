@@ -1,8 +1,8 @@
 // Generates placeholder images: barber photo, share image and app icons.
 // Uses the locally installed Chrome or Edge through playwright-core (no browser download).
-// Run: npm run assets
+// Run: npm run assets   (add -- --force to also regenerate the barber placeholder)
 import { chromium } from 'playwright-core';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -91,7 +91,13 @@ const icons = {
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
 const page = await browser.newPage();
+const force = process.argv.includes('--force');
 for (const [file, p] of Object.entries(pages)) {
+  // never overwrite a real barber photo once one has been dropped in
+  if (file === 'img/barber.jpg' && existsSync(out(file)) && !force) {
+    console.log('kept', file, '(pass --force to regenerate the placeholder)');
+    continue;
+  }
   await page.setViewportSize({ width: p.w, height: p.h });
   await page.setContent(`<style>${css}</style>${p.html}`);
   await page.evaluate(() => document.fonts.ready);

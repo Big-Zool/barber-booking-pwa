@@ -3,7 +3,7 @@ import s from './Field.module.css';
 
 type FieldShell = { label: ReactNode; error?: ReactNode; hint?: ReactNode; optional?: ReactNode };
 
-export function Input({ label, error, hint, optional, className, id, ...rest }: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ label, error, hint, optional, className, id, dir = 'auto', ...rest }: FieldShell & InputHTMLAttributes<HTMLInputElement>) {
   const auto = useId();
   const fid = id ?? auto;
   const eid = `${fid}-err`;
@@ -15,6 +15,7 @@ export function Input({ label, error, hint, optional, className, id, ...rest }: 
       </label>
       <input
         id={fid}
+        dir={dir}
         className={[s.control, error && s.invalid].filter(Boolean).join(' ')}
         aria-invalid={!!error || undefined}
         aria-describedby={error ? eid : undefined}
@@ -30,7 +31,7 @@ export function Input({ label, error, hint, optional, className, id, ...rest }: 
   );
 }
 
-export function Textarea({ label, error, hint, optional, className, id, ...rest }: FieldShell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ label, error, hint, optional, className, id, dir = 'auto', ...rest }: FieldShell & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const auto = useId();
   const fid = id ?? auto;
   const eid = `${fid}-err`;
@@ -42,6 +43,7 @@ export function Textarea({ label, error, hint, optional, className, id, ...rest 
       </label>
       <textarea
         id={fid}
+        dir={dir}
         className={[s.control, s.area, error && s.invalid].filter(Boolean).join(' ')}
         aria-invalid={!!error || undefined}
         aria-describedby={error ? eid : undefined}

@@ -30,7 +30,7 @@ export const ru: Dict = {
     book: 'Запись',
     bookings: 'Мои записи',
     profile: 'Профиль',
-    agenda: 'Расписание',
+    agenda: 'График',
     clients: 'Клиенты',
     services: 'Услуги',
     settings: 'Настройки',

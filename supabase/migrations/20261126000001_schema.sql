@@ -137,7 +137,11 @@ alter table public.bookings enable row level security;
 -- public catalogue: anyone can read, only the owner writes
 -- visitors see the live menu; signed-in users also see hidden services named in their own history
 create policy "services readable"  on public.services for select to anon using (active);
-create policy "services signed in" on public.services for select to authenticated using (true);
+create policy "services signed in" on public.services for select to authenticated using (
+  active
+  or public.is_owner()
+  or exists (select 1 from public.bookings b where b.customer_id = auth.uid() and b.service_id = services.id)
+);
 create policy "services owner"     on public.services for all    to authenticated using (public.is_owner()) with check (public.is_owner());
 create policy "hours readable"     on public.hours    for select to anon, authenticated using (true);
 create policy "hours owner"        on public.hours    for all    to authenticated using (public.is_owner()) with check (public.is_owner());
