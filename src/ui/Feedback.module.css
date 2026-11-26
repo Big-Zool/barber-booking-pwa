@@ -1,0 +1,33 @@
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--obsidian);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.05), transparent);
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+.list { display: flex; flex-direction: column; gap: 8px; }
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1px dashed var(--edge);
+  border-radius: var(--r-card);
+  text-align: center;
+}
+.emptyIcon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 50%; background: var(--graphite); color: var(--ash); box-shadow: var(--hi-top); }
+.emptyIcon svg { width: 20px; height: 20px; }
+.emptyTitle { font-size: 16px; font-weight: 500; }
+.emptyBody { max-width: 32ch; font-size: 14px; color: var(--ash); margin-bottom: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+}

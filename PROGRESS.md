@@ -1,7 +1,7 @@
 # Progress
 
 - [x] Phase 1: setup, tooling, tokens, fonts, PROGRESS.md, DECISIONS.md
-- [ ] Phase 2: UI kit + Atmosphere on hidden /kit page
+- [x] Phase 2: UI kit + Atmosphere on hidden /kit page
 - [ ] Phase 3: languages and right-to-left support
 - [ ] Phase 4: data interface, mock adapter, seed data, slot calculation with tests
 - [ ] Phase 5: home screen

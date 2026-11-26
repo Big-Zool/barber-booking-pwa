@@ -1,0 +1,32 @@
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ash); }
+.optional { font-weight: 400; color: var(--ash); opacity: .8; }
+
+.control {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: rgba(255,255,255,.05);
+  color: var(--white);
+  font-size: 16px;
+  line-height: 1.4;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow var(--t-fast) var(--ease-out), background-color var(--t-fast);
+}
+.control::placeholder { color: var(--ash); opacity: 1; }
+.control:hover { background: rgba(255,255,255,.07); }
+.control:focus, .control:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); border-radius: var(--r-control); }
+.invalid { box-shadow: inset 0 0 0 1px rgba(255,99,99,.55); }
+.area { min-height: 104px; resize: vertical; }
+.select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ash) 50%), linear-gradient(135deg, var(--ash) 50%, transparent 50%); background-size: 5px 5px; background-repeat: no-repeat; background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; padding-inline-end: 36px; }
+[dir='rtl'] .select { background-position: 13px 50%, 18px 50%; }
+.select option { background: var(--ink); }
+
+.control[type='time'], .control[type='number'] { font-family: var(--font-mono); font-size: 15px; direction: ltr; }
+[dir='rtl'] .control[type='time'], [dir='rtl'] .control[type='number'] { text-align: end; }
+.control[type='time']::-webkit-calendar-picker-indicator { filter: invert(1) opacity(.6); }
+
+.hint { font-size: 13px; color: var(--ash); }
+.error { font-size: 13px; color: #ff8a8a; }

@@ -1,0 +1,23 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: var(--safe-top);
+  background: rgba(4,5,6,.55);
+  backdrop-filter: blur(48px) saturate(140%);
+  -webkit-backdrop-filter: blur(48px) saturate(140%);
+  border-bottom: 1px solid var(--edge);
+}
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--topbar-h);
+  max-width: var(--col-client);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+.wide { max-width: var(--col-admin); }
+.home { display: inline-flex; align-items: center; min-height: 44px; border-radius: var(--r-control); text-decoration: none; }
+.right { display: flex; align-items: center; gap: 8px; }

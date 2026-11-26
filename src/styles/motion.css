@@ -1,0 +1,75 @@
+/* Shared motion. Only transform and opacity are animated. */
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes rise8 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes logo-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes ripple { from { opacity: .45; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+@keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes ping { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.82); } }
+@keyframes sheen { 0%, 82% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
+@keyframes stamp-drop { 0% { opacity: 0; transform: translateY(-18px) scale(.6); } 70% { opacity: 1; transform: translateY(0) scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes glow-fade { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes slide-from-end { from { opacity: 0; transform: translateX(calc(32px * var(--dir, 1))); } to { opacity: 1; transform: none; } }
+@keyframes slide-from-start { from { opacity: 0; transform: translateX(calc(-32px * var(--dir, 1))); } to { opacity: 1; transform: none; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+
+html { --dir: 1; }
+html[dir='rtl'] { --dir: -1; }
+
+/* first-load choreography: give each element --i for the 70ms stagger */
+.enter { animation: rise 520ms var(--ease-out) both; animation-delay: calc(600ms + var(--i, 0) * 70ms); }
+.enter-logo { animation: logo-in 600ms var(--ease-out) both; }
+
+/* scroll reveal: sections rise 16px once, children stagger by 60ms */
+.reveal > * { opacity: 0; transform: translateY(16px); transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out); }
+.reveal.is-in > * { opacity: 1; transform: none; }
+.reveal.is-in > *:nth-child(2) { transition-delay: 60ms; }
+.reveal.is-in > *:nth-child(3) { transition-delay: 120ms; }
+.reveal.is-in > *:nth-child(4) { transition-delay: 180ms; }
+.reveal.is-in > *:nth-child(5) { transition-delay: 240ms; }
+.reveal.is-in > *:nth-child(6) { transition-delay: 300ms; }
+.reveal.is-in > *:nth-child(n+7) { transition-delay: 360ms; }
+
+/* coral ripple from the touch point */
+.ripple-host { position: relative; overflow: hidden; isolation: isolate; }
+.ripple {
+  position: absolute; z-index: -1; pointer-events: none;
+  width: var(--rs, 200px); height: var(--rs, 200px);
+  inset-inline-start: auto; left: var(--rx); top: var(--ry);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,99,99,.55), rgba(255,99,99,0));
+  animation: ripple 560ms var(--ease-out) forwards;
+}
+
+/* screen changes through the View Transitions API */
+::view-transition-old(root) { animation: fade-out 160ms var(--ease-out) both; }
+::view-transition-new(root) { animation: rise8 220ms var(--ease-out) both; }
+
+/* step slides inside the booking flow; --dir flips them in Arabic */
+.step-forward { animation: slide-from-end 260ms var(--ease-out) both; }
+.step-back { animation: slide-from-start 260ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* keep fades, remove movement */
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise8 { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes logo-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-from-end { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-from-start { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes drop-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes stamp-drop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes sheet-up { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+  .reveal > * { transform: none; }
+  .ripple { display: none; }
+  .enter { animation-delay: 0ms; }
+  .no-motion-loop, .no-motion-loop * { animation: none !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-property: opacity, background-color, border-color, color !important; }
+}

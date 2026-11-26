@@ -1,0 +1,9 @@
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; }
+.words { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-sans); }
+.name { font-size: 14px; font-weight: 600; letter-spacing: .12em; line-height: 1; white-space: nowrap; }
+.sub { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; color: var(--ash); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.mark { flex: none; }
+.lg { flex-direction: column; gap: 16px; }
+.lg .words { align-items: center; gap: 6px; }
+.lg .name { font-size: 18px; }
+.lg .sub { font-size: 11px; }

@@ -1,0 +1,61 @@
+.wrap {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  bottom: calc(16px + var(--safe-bottom));
+  display: flex;
+  justify-content: center;
+  padding-inline: 16px;
+  pointer-events: none;
+}
+.bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  width: min(100%, 428px);
+  padding: 6px;
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  backdrop-filter: blur(48px) saturate(140%);
+  -webkit-backdrop-filter: blur(48px) saturate(140%);
+  box-shadow: var(--float);
+  pointer-events: auto;
+}
+.pill {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 6px;
+  width: calc((100% - 12px) / var(--n));
+  border-radius: var(--r-pill);
+  background: var(--mist);
+  transform: translateX(calc(var(--i) * 100% * var(--dir, 1)));
+  transition: transform 320ms var(--ease-spring);
+}
+.item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: var(--r-pill);
+  color: var(--ash);
+  text-decoration: none;
+  transition: color var(--t-base) var(--ease-out);
+}
+.item:hover { color: var(--white); }
+.active, .active:hover { color: var(--iron); }
+.icon svg { width: 20px; height: 20px; }
+.label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}

@@ -1,0 +1,8 @@
+.card { position: relative; border-radius: var(--r-card); min-width: 0; }
+.large { border-radius: var(--r-sheet); }
+.feature { background: var(--ink); box-shadow: var(--ring-key); }
+.edge { background: transparent; border: 1px solid var(--edge); }
+.ember { background: var(--ember); box-shadow: inset 0 0 0 1px rgba(255,99,99,.25), var(--hi-top); }
+.pad-md { padding: 24px; }
+.pad-sm { padding: 16px; }
+.pad-none { padding: 0; }

@@ -1,0 +1,13 @@
+.page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: var(--col-client);
+  margin-inline: auto;
+  padding: 48px 16px 160px;
+}
+.group { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--edge); }
+.rowWrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 4px; }

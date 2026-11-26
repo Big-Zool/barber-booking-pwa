@@ -1,15 +1,28 @@
-import { StrictMode } from 'react';
+import { StrictMode, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/motion.css';
+import { ToastProvider } from './ui/Toast';
+import { Atmosphere, Grain } from './ui/Atmosphere';
 
-function App() {
-  return <main className="t-display" style={{ padding: 24 }}>AM BARBER</main>;
-}
+const Kit = lazy(() => import('./screens/Kit'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <ToastProvider>
+        <Grain />
+        <Atmosphere />
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/kit" element={<Kit />} />
+            <Route path="*" element={<Kit />} />
+          </Routes>
+        </Suspense>
+      </ToastProvider>
+    </BrowserRouter>
   </StrictMode>,
 );
