@@ -15,11 +15,11 @@ export type Draft = {
 
 export const EMPTY_DRAFT: Draft = { mode: null, serviceId: null, day: null, slot: null, address: '', note: '', useReward: false, step: 0 };
 
-const KEY = 'amb.book.draft';
+export const DRAFT_KEY = 'amb.book.draft';
 
 function read(): Draft {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    const raw = sessionStorage.getItem(DRAFT_KEY);
     if (raw) return { ...EMPTY_DRAFT, ...(JSON.parse(raw) as Partial<Draft>) };
   } catch {
     /* ignore */
@@ -32,14 +32,14 @@ export function useDraft() {
   const [draft, setDraft] = useState<Draft>(read);
   useEffect(() => {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify(draft));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch {
       /* ignore */
     }
   }, [draft]);
   const clear = useCallback(() => {
     try {
-      sessionStorage.removeItem(KEY);
+      sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       /* ignore */
     }
@@ -55,3 +55,13 @@ export const stepsFor = (mode: BookingMode | null): StepKey[] =>
 
 /** Hand-off from the booking flow to /confirmed. */
 export const LAST_BOOKING_KEY = 'amb.book.last';
+
+/** Forget booking choices and the last confirmation (called on sign-out). */
+export function clearBookingStorage() {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+    sessionStorage.removeItem(LAST_BOOKING_KEY);
+  } catch {
+    /* ignore */
+  }
+}

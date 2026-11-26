@@ -23,3 +23,8 @@ One line per judgement call made while building.
 - The breadcrumb chips above each step are buttons that jump back to that step.
 - "I come to you" opens `/book?mode=home`, which preselects home and starts at the service step.
 - The booking draft lives in sessionStorage (survives refresh and the inline sign-in); it is cleared after a successful booking, and stale parts (hidden service, past slot, day outside the window) are dropped on restore.
+- The dashboard agenda strip shows the previous 3 days plus the booking window, so the owner can mark yesterday's visits done or no-show.
+- Owner cancellations use the same `cancel_booking` path as clients (owner may cancel any booked visit).
+- Settings `<input type="time">` follows the browser's own 12/24-hour display; the stored value is always HH:MM.
+- The bio is one free-text field (as in the brief's `settings` table), so it is shown as written in every language.
+- Security review follow-ups: booking draft and last-confirmed booking are wiped from sessionStorage on sign-out; `/confirmed` only renders a booking that belongs to the signed-in user and forgets it after one view; `?next=` redirects only accept same-origin paths (`src/lib/nav.ts`, tested).

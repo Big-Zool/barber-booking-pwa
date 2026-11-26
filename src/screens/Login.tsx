@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { LogoMark } from '../ui/Logo';
 import { useVTNavigate } from '../ui/VTLink';
 import { AuthForm } from './AuthForm';
+import { safeNext } from '../lib/nav';
 import s from './Login.module.css';
 
 export default function Login() {
@@ -13,7 +14,7 @@ export default function Login() {
   const go = useVTNavigate();
   const [mode, setMode] = useState<'signin' | 'signup'>(params.get('mode') === 'signup' ? 'signup' : 'signin');
   const next = params.get('next');
-  const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+  const next_ = safeNext(next);
 
   return (
     <div className={s.page}>
@@ -30,7 +31,7 @@ export default function Login() {
         <AuthForm
           initialMode={mode}
           onModeChange={setMode}
-          onDone={(u) => go(safeNext ?? (u.role === 'owner' ? '/admin' : '/bookings'), { replace: true })}
+          onDone={(u) => go(next_ ?? (u.role === 'owner' ? '/admin' : '/bookings'), { replace: true })}
         />
       </Card>
     </div>

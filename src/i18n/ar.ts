@@ -293,6 +293,7 @@ export const ar: Dict = {
       open: 'مفتوح',
       from: 'من',
       to: 'إلى',
+      badHours: 'يجب أن يكون وقت الإغلاق بعد وقت الفتح.',
       homeSection: 'الخدمة المنزلية',
       homeEnabled: 'الزيارات المنزلية',
       homeEnabledDesc: 'السماح للعملاء بحجز زيارة في مكانهم',

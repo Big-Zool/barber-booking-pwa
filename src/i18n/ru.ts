@@ -275,6 +275,7 @@ export const ru: Dict = {
       open: 'Работаем',
       from: 'С',
       to: 'До',
+      badHours: 'Время закрытия должно быть позже открытия.',
       homeSection: 'Выезд на дом',
       homeEnabled: 'Выезды на дом',
       homeEnabledDesc: 'Клиенты могут заказать визит к себе',

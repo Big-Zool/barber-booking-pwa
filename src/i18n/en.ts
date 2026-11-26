@@ -271,6 +271,7 @@ export const en = {
       open: 'Open',
       from: 'From',
       to: 'To',
+      badHours: 'Closing time must be after opening time.',
       homeSection: 'Home service',
       homeEnabled: 'Home visits',
       homeEnabledDesc: 'Let clients book a visit at their place',

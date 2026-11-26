@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useI18n, fill, localized } from '../i18n';
 import type { BookingView } from '../data/types';
+import { useData } from '../data/context';
 import { ButtonLink } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Summary } from './book/Summary';
@@ -10,15 +11,24 @@ import s from './Confirmed.module.css';
 
 export default function Confirmed() {
   const { t, f, lang } = useI18n();
-  const booking = useMemo<BookingView | null>(() => {
+  const { user } = useData();
+  const [booking] = useState<BookingView | null>(() => {
     try {
       const raw = sessionStorage.getItem(LAST_BOOKING_KEY);
       return raw ? (JSON.parse(raw) as BookingView) : null;
     } catch {
       return null;
     }
+  });
+  // one-time hand-off: read once, then forget it
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(LAST_BOOKING_KEY);
+    } catch {
+      /* ignore */
+    }
   }, []);
-  if (!booking) return <Navigate to="/bookings" replace />;
+  if (!booking || !user || booking.customer_id !== user.id) return <Navigate to="/bookings" replace />;
   const start = Date.parse(booking.starts_at);
 
   return (

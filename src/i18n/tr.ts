@@ -271,6 +271,7 @@ export const tr: Dict = {
       open: 'Açık',
       from: 'Başlangıç',
       to: 'Bitiş',
+      badHours: 'Kapanış saati açılış saatinden sonra olmalı.',
       homeSection: 'Eve hizmet',
       homeEnabled: 'Ev ziyaretleri',
       homeEnabledDesc: 'Müşteriler kendi adreslerine randevu alabilsin',

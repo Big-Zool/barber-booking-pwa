@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { loadApi, type DataApi } from './index';
 import type { Hours, Service, SessionUser, Settings } from './types';
+import { clearBookingStorage } from '../screens/book/draft';
 
 type Public = { settings: Settings; hours: Hours[]; services: Service[] };
 
@@ -36,7 +37,11 @@ export function DataProvider({ children, splash }: { children: ReactNode; splash
       setApi(a);
       setUser(u);
       setReady(true);
-      off = a.onAuthChange((nu) => setUser(nu));
+      off = a.onAuthChange((nu) => {
+        // a booking draft may carry an address: never hand it to the next person on this device
+        if (!nu) clearBookingStorage();
+        setUser(nu);
+      });
       reloadPublic().catch(() => {});
     });
     return () => {
