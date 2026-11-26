@@ -62,8 +62,9 @@ const hhmm = (t: string) => t.slice(0, 5);
 
 /** Real backend. Loaded lazily only when both Supabase env vars are present. */
 export function createSupabaseApi(url: string, anonKey: string): DataApi {
-  // a reset link carries type=recovery in the URL; note it before the client consumes the hash
-  let recovery = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash + window.location.search);
+  // Set only by Supabase's own PASSWORD_RECOVERY event, which fires after it has verified the
+  // reset token. Never inferred from the URL, which anyone at the keyboard could type.
+  let recovery = false;
   const sb = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
   sb.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') recovery = true;

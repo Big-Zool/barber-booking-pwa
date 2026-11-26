@@ -17,13 +17,14 @@ const ANY_ORIGIN = Deno.env.get('ALLOW_ANY_ORIGIN') === 'true';
 const TURNSTILE_SECRET = Deno.env.get('TURNSTILE_SECRET_KEY') ?? '';
 
 // Throttles, enforced in Postgres so every instance shares the counts. The client address
-// comes from a header and may be forged, so two limits that cannot be dodged back it up:
-// one per email address and one for the whole site.
+// comes from a header and may be forged, so a per-email limit that cannot be dodged backs it up.
 const LIMITS: [key: (ip: string, email: string) => string, max: number, windowSec: number][] = [
   [(ip) => `ip:${ip}`, 5, 600],
   [(_ip, email) => `email:${email}`, 3, 3600],
-  [() => 'global', 100, 3600],
 ];
+// Site-wide volume is only a warning in the logs: a hard global limit would let one
+// attacker lock every real customer out. Turnstile is the control for bulk sign-ups.
+const GLOBAL_WARN: [max: number, windowSec: number] = [100, 3600];
 
 function corsFor(origin: string | null) {
   const allow = ANY_ORIGIN ? '*' : origin && ALLOWED.includes(origin) ? origin : (ALLOWED[0] ?? 'null');
@@ -114,6 +115,10 @@ Deno.serve(async (req) => {
       });
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
+    }
+    const { data: busy } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL_WARN[0], p_window_sec: GLOBAL_WARN[1] });
+    if (typeof busy === 'number' && busy > 0) {
+      console.warn(`signup: more than ${GLOBAL_WARN[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : ' and TURNSTILE_SECRET_KEY is not set'}`);
     }
 
     const { data, error } = await admin.auth.admin.createUser({
