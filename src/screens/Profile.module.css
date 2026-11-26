@@ -1,0 +1,21 @@
+.page { display: flex; flex-direction: column; gap: 24px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.loyalty { display: flex; flex-direction: column; gap: 16px; }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.cardTitle { padding: 8px 8px 12px; }
+.langs { display: flex; flex-direction: column; gap: 4px; }
+.authActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+.install { display: flex; flex-direction: column; gap: 16px; }
+.installHead { display: flex; gap: 16px; align-items: flex-start; }
+.installHead > div { display: flex; flex-direction: column; gap: 4px; }
+.installIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--graphite); box-shadow: var(--hi-top); }
+.installIcon svg { width: 18px; height: 18px; }
+.ios { border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px; }
+.ios summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; list-style: none; }
+.ios summary::-webkit-details-marker { display: none; }
+.ios summary::after { content: '+'; margin-inline-start: auto; font-family: var(--font-mono); color: var(--ash); }
+.ios[open] summary::after { content: '–'; }
+.steps { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.steps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ash); }
+.inlineIcon { width: 16px; height: 16px; color: var(--white); flex: none; }

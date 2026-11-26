@@ -6,7 +6,7 @@
 - [x] Phase 4: data interface, mock adapter, seed data, slot calculation with tests
 - [x] Phase 5: home screen
 - [x] Phase 6: booking flow, sign in / sign up, confirmed screen
-- [ ] Phase 7: my bookings and profile
+- [x] Phase 7: my bookings and profile
 - [ ] Phase 8: owner dashboard (agenda, clients, services, settings)
 - [ ] Phase 9: motion pass + reduced motion
 - [ ] Phase 10: Supabase migrations, RLS, functions, edge function, adapter, README

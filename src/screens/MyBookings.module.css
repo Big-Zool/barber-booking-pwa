@@ -1,0 +1,3 @@
+.page { display: flex; flex-direction: column; gap: 24px; }
+.list { display: flex; flex-direction: column; gap: 12px; }
+.item { animation: rise 420ms var(--ease-out) both; }

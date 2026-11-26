@@ -1,0 +1,13 @@
+.card { display: flex; flex-direction: column; gap: 16px; }
+.dim > * { opacity: .6; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.when { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.time { font-family: var(--font-mono); font-size: 24px; line-height: 1; letter-spacing: .017em; }
+.mid { display: flex; flex-direction: column; gap: 6px; }
+.service { font-size: 18px; font-weight: 500; }
+.place { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--ash); overflow-wrap: anywhere; }
+.place svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); }
+.price { font-family: var(--font-mono); font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions > * { flex: 1 1 auto; }
