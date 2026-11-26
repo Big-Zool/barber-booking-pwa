@@ -421,8 +421,11 @@ declare
   v_count integer;
   v_oldest timestamptz;
 begin
-  -- one caller at a time per key, so the count and the insert are a single decision
-  perform pg_advisory_xact_lock(hashtext('amb.signup:' || p_key));
+  -- one caller at a time per key, so the count and the insert are a single decision.
+  -- Two-argument form: class 7701 is the sign-up namespace, so these keys can never collide
+  -- with the booking lock. A stuck lock gives up after two seconds instead of piling up.
+  set local lock_timeout = '2s';
+  perform pg_advisory_xact_lock(7701, hashtext(p_key));
   delete from public.signup_attempts where at < now() - interval '1 day';
   select count(*), min(at) into v_count, v_oldest
   from public.signup_attempts
