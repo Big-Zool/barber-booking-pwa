@@ -19,3 +19,7 @@ One line per judgement call made while building.
 - Sign-in failures return one code for "unknown email" and "wrong password" so the form does not reveal which emails have accounts.
 - Mock mode seeds an owner and two demo clients (credentials in `src/data/seed.ts` and the README) and places a few upcoming bookings relative to today so the agenda is never empty; the barber name, bio and address are placeholders.
 - Deleting a service sets `service_id` to null on old bookings (they keep price and time); the UI shows a dash for the name.
+- In the booking wizard a tap selects and advances after 260ms so the selection pop is visible; a "Continue" button also appears when a step already has a choice, for keyboard users and people stepping back.
+- The breadcrumb chips above each step are buttons that jump back to that step.
+- "I come to you" opens `/book?mode=home`, which preselects home and starts at the service step.
+- The booking draft lives in sessionStorage (survives refresh and the inline sign-in); it is cleared after a successful booking, and stale parts (hidden service, past slot, day outside the window) are dropped on restore.

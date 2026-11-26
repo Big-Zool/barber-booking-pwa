@@ -1,0 +1,35 @@
+.page { display: flex; flex-direction: column; align-items: stretch; gap: 32px; padding-top: 32px; }
+.text { display: flex; flex-direction: column; gap: 8px; text-align: center; animation: rise 520ms var(--ease-out) 700ms both; }
+
+.mark { position: relative; align-self: center; width: 96px; height: 96px; display: grid; place-items: center; }
+.check { position: relative; width: 96px; height: 96px; }
+.circle { fill: var(--ink); stroke: var(--coral); stroke-width: 2; }
+.tick {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw 520ms var(--ease-out) 200ms forwards;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--coral);
+  opacity: 0;
+  animation: ping 1s var(--ease-out) 300ms 1 both;
+}
+.ping2 { animation-delay: 750ms; }
+
+.card { animation: rise 560ms var(--ease-out) 1000ms both; }
+.actions { display: flex; flex-direction: column; gap: 12px; animation: rise 520ms var(--ease-out) 1150ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tick { animation: none; stroke-dashoffset: 0; }
+  .ping { display: none; }
+}

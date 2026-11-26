@@ -83,12 +83,11 @@ export function useI18n(): Ctx {
   return c;
 }
 
-type Localized = { [K in `${'name' | 'desc'}_${Lang}`]: string };
-
 /** Service text in the active language, falling back to English when missing. */
-export function localized(obj: Localized, field: 'name' | 'desc', lang: Lang): string {
-  const v = obj[`${field}_${lang}`];
-  return v && v.trim() ? v : obj[`${field}_en`];
+export function localized<F extends 'name' | 'desc'>(obj: { [K in `${F}_${Lang}`]?: string | null }, field: F, lang: Lang): string {
+  const o = obj as Record<string, string | null | undefined>;
+  const v = o[`${field}_${lang}`];
+  return v && v.trim() ? v : (o[`${field}_en`] ?? '');
 }
 
 export { LANGS, type Lang };
