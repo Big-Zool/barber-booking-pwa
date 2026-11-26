@@ -425,7 +425,12 @@ begin
   -- Two-argument form: class 7701 is the sign-up namespace, so these keys can never collide
   -- with the booking lock. A stuck lock gives up after two seconds instead of piling up.
   set local lock_timeout = '2s';
-  perform pg_advisory_xact_lock(7701, hashtext(p_key));
+  begin
+    perform pg_advisory_xact_lock(7701, hashtext(p_key));
+  exception when lock_not_available then
+    -- too busy to decide: refuse politely with a short wait rather than erroring or letting it through
+    return 5;
+  end;
   delete from public.signup_attempts where at < now() - interval '1 day';
   select count(*), min(at) into v_count, v_oldest
   from public.signup_attempts
