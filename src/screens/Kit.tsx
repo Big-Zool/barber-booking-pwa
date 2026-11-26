@@ -11,6 +11,7 @@ import { useToast } from '../ui/Toast';
 import { EmptyState, Skeleton, SkeletonList } from '../ui/Feedback';
 import { Segmented, Stat, Toggle } from '../ui/Controls';
 import { Logo } from '../ui/Logo';
+import { LangSwitch } from '../ui/LangSwitch';
 import s from './Kit.module.css';
 
 /** Hidden page that shows every UI kit component. Not linked from the app. */
@@ -24,6 +25,7 @@ export default function Kit() {
 
   return (
     <div className={s.page}>
+      <LangSwitch />
       <Logo size="lg" />
       <h1 className="t-display">UI kit</h1>
       <p className="t-body-lg t-ash">Every building block, on the void.</p>

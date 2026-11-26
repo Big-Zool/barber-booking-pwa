@@ -15,6 +15,12 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      // Turkish casing (i/İ, ı/I) breaks with plain toUpperCase/toLowerCase.
+      'no-restricted-properties': [
+        'error',
+        { property: 'toUpperCase', message: 'Use toLocaleUpperCase(lang) or CSS text-transform with a lang attribute.' },
+        { property: 'toLowerCase', message: 'Use toLocaleLowerCase(lang).' },
+      ],
     },
   },
   {

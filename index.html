@@ -17,6 +17,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AM BARBER" />
+    <script>
+      (function () {
+        try {
+          var l = localStorage.getItem('amb.lang');
+          if (l === 'ar' || l === 'tr' || l === 'ru' || l === 'en') {
+            document.documentElement.lang = l;
+            document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
