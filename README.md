@@ -53,7 +53,7 @@ Full steps are in [supabase/README.md](supabase/README.md). In short:
 
 1. Create a Supabase project.
 2. Run the two migrations in `supabase/migrations/` (CLI: `supabase db push`, or paste them into the SQL Editor in order).
-3. Deploy the sign-up edge function: `supabase functions deploy signup`, set `ALLOWED_ORIGINS` to your site's address (required), turn off Supabase's own email sign-ups, and add `/reset` to the allowed redirect URLs for password resets.
+3. Deploy the sign-up edge function: `supabase functions deploy signup`, set `ALLOWED_ORIGINS` to your site's address (required), set up the Cloudflare Turnstile human check (required: `TURNSTILE_SECRET_KEY` on the function and `VITE_TURNSTILE_SITE_KEY` on the site), turn off Supabase's own email sign-ups, and add `/reset` to the allowed redirect URLs for password resets.
 4. Create `.env.local` from `.env.example`:
 
    ```
@@ -86,7 +86,7 @@ Sign out and back in. Profile now shows **Open the dashboard**, and `/admin` ope
    - Build command: `npm run build`
    - Build output directory: `dist`
    - Environment variable `NODE_VERSION` = `20` (or newer)
-4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Environment variables** (Production and Preview). Leave them out to deploy a mock-mode demo. Also set `VITE_SITE_URL` to the public address (no trailing slash): WhatsApp and other apps only show the share image when its URL is absolute. Optional: `VITE_TURNSTILE_SITE_KEY` for the sign-up human check.
+4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` under **Settings → Environment variables** (Production and Preview). Leave them out to deploy a mock-mode demo. Also set `VITE_SITE_URL` to the public address (no trailing slash): WhatsApp and other apps only show the share image when its URL is absolute. Also required with Supabase: `VITE_TURNSTILE_SITE_KEY` for the sign-up human check.
 5. Deploy. `public/_redirects` (`/* /index.html 200`) makes deep links such as `/book` and `/admin` work.
 6. Add the Pages address (and your custom domain) to the edge function's `ALLOWED_ORIGINS`.
 

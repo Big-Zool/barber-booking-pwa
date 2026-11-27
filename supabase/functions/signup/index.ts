@@ -6,7 +6,8 @@
 //   ALLOWED_ORIGINS       required. Comma-separated site origins, e.g. "https://ambarber.pages.dev,https://ambarber.com".
 //                         This is a CORS control for browsers, not bot protection.
 //   ALLOW_ANY_ORIGIN      optional. "true" skips the origin check (local experiments only).
-//   TURNSTILE_SECRET_KEY  optional but recommended. When set, a valid Cloudflare Turnstile token is required.
+//   TURNSTILE_SECRET_KEY  required. Every sign-up must carry a valid Cloudflare Turnstile token;
+//                         without this secret the function refuses everyone.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
@@ -22,9 +23,8 @@ const LIMITS: [key: (ip: string, email: string) => string, max: number, windowSe
   [(ip) => `ip:${ip}`, 5, 600],
   [(_ip, email) => `email:${email}`, 3, 3600],
 ];
-// Site-wide volume. With Turnstile configured, the human check is the control for bulk
-// sign-ups and this is only a warning in the logs (a hard limit would let one attacker lock
-// every real customer out). Without Turnstile there is no other ceiling, so it is enforced.
+// Site-wide volume is only a warning in the logs: the mandatory human check is the control
+// for bulk sign-ups, and a hard site-wide limit would let one attacker lock every customer out.
 const GLOBAL: [max: number, windowSec: number] = [100, 3600];
 
 function corsFor(origin: string | null) {
@@ -71,6 +71,10 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json(405, { code: 'unknown' });
 
     // fail closed: an unconfigured function accepts nobody
+    if (!TURNSTILE_SECRET) {
+      console.error('signup: TURNSTILE_SECRET_KEY is not set; refusing all sign-ups');
+      return json(503, { code: 'unknown', hint: 'TURNSTILE_SECRET_KEY is not set' });
+    }
     if (!ANY_ORIGIN) {
       if (ALLOWED.length === 0) return json(500, { code: 'unknown', hint: 'ALLOWED_ORIGINS is not set' });
       if (!origin || !ALLOWED.includes(origin)) return json(403, { code: 'not_allowed' });
@@ -101,21 +105,14 @@ Deno.serve(async (req) => {
     if (full_name.length > 120 || phone.length > 40 || email.length > 254) return json(400, { code: 'invalid_input' });
 
     const ip = clientIp(req);
-    if (TURNSTILE_SECRET && !(await turnstileOk(captcha, ip))) return json(400, { code: 'captcha_failed' });
+    if (!(await turnstileOk(captcha, ip))) return json(400, { code: 'captcha_failed' });
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
     // only well-formed requests count against the limit, so typos do not lock anyone out
-    // 1. look at the site-wide count without recording, so a refusal here costs the caller nothing
-    const { data: busy, error: globalErr } = await admin.rpc('signup_rate_peek', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
-    if (globalErr) return json(500, { code: 'unknown' });
-    if (typeof busy === 'number' && busy > 0) {
-      console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour${TURNSTILE_SECRET ? '' : '; refusing more until TURNSTILE_SECRET_KEY is set or the hour passes'}`);
-      if (!TURNSTILE_SECRET) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(busy) });
-    }
-    // 2. per-caller limits
+    // per-caller limits (counted in Postgres, atomic per key)
     for (const [key, max, windowSec] of LIMITS) {
       const { data: wait, error: rateErr } = await admin.rpc('signup_rate_check', {
         p_key: key(ip, email),
@@ -125,13 +122,9 @@ Deno.serve(async (req) => {
       if (rateErr) return json(500, { code: 'unknown' });
       if (typeof wait === 'number' && wait > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(wait) });
     }
-    // 3. only requests that passed their own limits count toward the site-wide total. Recorded
-    //    against the real ceiling, so the count saturates there and the table stays small. This
-    //    call is atomic (count + insert under a lock), so it is the enforcement point when two
-    //    requests race past the look in step 1.
-    const { data: over, error: recErr } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
-    if (recErr) return json(500, { code: 'unknown' });
-    if (!TURNSTILE_SECRET && typeof over === 'number' && over > 0) return json(429, { code: 'rate_limited' }, { 'Retry-After': String(over) });
+    // site-wide volume: recorded (saturating at the threshold) and reported, never a block
+    const { data: over } = await admin.rpc('signup_rate_check', { p_key: 'global', p_max: GLOBAL[0], p_window_sec: GLOBAL[1] });
+    if (typeof over === 'number' && over > 0) console.warn(`signup: more than ${GLOBAL[0]} sign-ups in the last hour`);
 
     const { data, error } = await admin.auth.admin.createUser({
       email,

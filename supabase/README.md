@@ -59,20 +59,22 @@ As a second line of defence, the `profiles` table rejects any account without a 
 
 The reset link signs the person in and lands on `/reset`, where they choose a new password. This is also how the real owner of an email address takes back an account someone else registered with it.
 
-### 3c. Human check (strongly recommended)
+### 3c. Human check (required)
 
-1. Create a Cloudflare Turnstile widget for your domain.
+Sign-up does not work until this is done: the function refuses every request without the secret, and refuses any sign-up without a valid token.
+
+1. In the Cloudflare dashboard, open **Turnstile** and add a widget for your site's domain (add `localhost` too if you want to test locally). It gives you a **site key** and a **secret key**.
 2. `supabase secrets set TURNSTILE_SECRET_KEY=<secret key>`
-3. Add `VITE_TURNSTILE_SITE_KEY=<site key>` to the site's environment variables and redeploy.
+3. Add `VITE_TURNSTILE_SITE_KEY=<site key>` to the site's environment variables (and to `.env.local`), then redeploy.
 
-With the secret set, the function refuses any sign-up without a valid token; with the site key set, the sign-up form shows the widget.
+Most visitors only see a small box that ticks itself.
 
 ### What protects sign-up and booking
 
 | Risk | Protection |
 | --- | --- |
 | One fake account books every slot | `book()` allows at most 3 upcoming bookings per client (`too_many_bookings`) |
-| Scripted sign-ups | Turnstile (3c); 5 sign-ups per 10 minutes per client address and 3 per hour per email, counted in Postgres (`signup_attempts`) so every function instance shares it; and, until Turnstile is set up, a site-wide ceiling of 100 sign-ups per hour |
+| Scripted sign-ups | Mandatory Turnstile check (3c); 5 sign-ups per 10 minutes per client address and 3 per hour per email, counted in Postgres (`signup_attempts`) so every function instance shares it. More than 100 sign-ups site-wide in an hour writes a warning to the function logs |
 | Someone registers your email first | Password reset (3b) |
 | Huge names, notes, addresses | Length limits on `profiles` and `bookings`, checked again in `book()` |
 | Appointment history scraping | `get_busy(day)` only answers days inside the booking window |
@@ -90,7 +92,7 @@ VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon public key>
 ```
 
-Restart `npm run dev`. The app now uses `src/data/supabaseApi.ts` instead of the mock. For Cloudflare Pages, add the same two variables under **Settings → Environment variables**, plus `VITE_SITE_URL` (your public address, used for the share image) and, if you use it, `VITE_TURNSTILE_SITE_KEY`, then redeploy.
+Restart `npm run dev`. The app now uses `src/data/supabaseApi.ts` instead of the mock. For Cloudflare Pages, add the same two variables under **Settings → Environment variables**, plus `VITE_SITE_URL` (your public address, used for the share image) and `VITE_TURNSTILE_SITE_KEY` (required, see 3c), then redeploy.
 
 ## 5. Make an account the owner
 

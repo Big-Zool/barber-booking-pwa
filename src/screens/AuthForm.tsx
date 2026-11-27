@@ -35,8 +35,8 @@ export function AuthForm({
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [busy, setBusy] = useState(false);
   const [captcha, setCaptcha] = useState('');
-  // the human check only exists on the real backend, and only when a site key is configured
-  const needsCaptcha = mode === 'signup' && api.mode === 'supabase' && !!TURNSTILE_SITE_KEY;
+  // the human check is mandatory on the real backend (the demo has no server to verify it)
+  const needsCaptcha = mode === 'signup' && api.mode === 'supabase';
 
   const message = (c: ErrorCode) => (t.auth.errors as Record<string, string>)[c] ?? t.common.error;
   const fail = (c: ErrorCode) => setErrors({ [FIELD_OF[c] ?? 'form']: message(c) });
@@ -84,7 +84,7 @@ export function AuthForm({
         error={errors.password}
         required
       />
-      {needsCaptcha && <Turnstile onToken={setCaptcha} lang={lang} />}
+      {needsCaptcha && TURNSTILE_SITE_KEY && <Turnstile onToken={setCaptcha} lang={lang} />}
       {errors.form && (
         <p className={s.formError} role="alert">
           {errors.form}
