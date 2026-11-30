@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setting up your own copy
+    url: https://github.com/TheAnalystAbdalrahman/barber-booking-pwa/blob/main/docs/DEPLOY.md
+    about: Step-by-step deployment guide (Supabase, Cloudflare Pages, Turnstile). Please read it before asking.
+  - name: Making it your own business
+    url: https://github.com/TheAnalystAbdalrahman/barber-booking-pwa/blob/main/docs/CUSTOMIZE.md
+    about: Where to change the name, logo, colours, time zone, currency and languages.

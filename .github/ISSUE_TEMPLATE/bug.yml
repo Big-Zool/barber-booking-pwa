@@ -1,0 +1,76 @@
+name: Bug
+description: Something is broken, looks wrong, or does not do what it should.
+title: "Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A screenshot and the exact steps help most.
+        **Security problem?** Do not post it here. Open a private report instead (Security tab → Report a vulnerability).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+      placeholder: On the time step, the 14:00 button is cut off. I expected to see the full time.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /book
+        2. Choose Studio, then Fade
+        3. Pick tomorrow
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      options:
+        - Home
+        - Booking
+        - My bookings
+        - Profile / loyalty card
+        - Sign in / sign up / password reset
+        - Owner dashboard: agenda
+        - Owner dashboard: clients
+        - Owner dashboard: services
+        - Owner dashboard: settings
+        - Installed app / offline
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      multiple: true
+      options: [English, Arabic, Turkish, Russian]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where
+      options:
+        - Live site
+        - Demo mode (no backend)
+        - Running locally
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 13, Safari / Samsung A52, Chrome / Windows laptop, Edge
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recording
+      description: Drag images or a video here. Hide customers' names and phone numbers.
