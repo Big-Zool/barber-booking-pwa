@@ -1,0 +1,56 @@
+name: Change request
+description: New feature, new text or wording, a design change, or new images.
+title: "Change: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Prices, services, opening hours, the travel fee and contact details are changed by the owner in the dashboard (/admin) and need no code change.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change?
+      placeholder: Show the barber's Instagram link on the confirmation screen.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: Who it helps and what problem it solves.
+      placeholder: Clients ask how to see more of his work after they book.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Client screens
+        - Booking flow
+        - Owner dashboard
+        - Text and translations
+        - Images, logo, colours
+        - Sign-up and accounts
+        - Backend (Supabase)
+        - Deployment and docs
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Exact wording in each language, files or images to use, a sketch or a reference screenshot.
+  - type: dropdown
+    id: urgency
+    attributes:
+      label: How soon?
+      options:
+        - Blocks clients or the owner right now
+        - Soon
+        - Whenever
+    validations:
+      required: true
