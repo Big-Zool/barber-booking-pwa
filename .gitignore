@@ -8,3 +8,6 @@ dev-dist
 .DS_Store
 supabase/.temp
 supabase/.branches
+
+# design reference files: kept locally, not published
+docs/reference/
