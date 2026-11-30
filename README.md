@@ -2,6 +2,8 @@
 
 A phone-first booking app (PWA) for a single barber who works in a private studio and at clients' homes. Clients book a visit, see their appointments and collect loyalty stamps; the owner runs the day from a dashboard.
 
+It was built for AM BARBER, a barber studio in Famagusta, and is open source so any single-chair barber can run their own. **The name, logo, photos, address and prices are AM BARBER's.** Replace them before you publish your copy: [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md) lists every place.
+
 - **Client side:** Home, a 5-step (studio) or 6-step (home visit) booking wizard, My bookings, Profile with loyalty card.
 - **Owner dashboard** (`/admin`): live agenda, clients, services, settings.
 - **Languages:** English (default), Arabic (right-to-left), Turkish, Russian.
@@ -28,6 +30,12 @@ A phone-first booking app (PWA) for a single barber who works in a private studi
 Every screen, in all four languages at phone and desktop width, is in [docs/screens/](docs/screens/).
 
 Stack: Vite, React 18, TypeScript (strict), React Router, plain CSS with custom properties and CSS Modules, `@supabase/supabase-js`, `lucide-react`, `vitest`, `vite-plugin-pwa`. Fonts are self-hosted through Fontsource.
+
+## Try it
+
+The app has a full **demo mode** that needs no backend: accounts and bookings live in the browser. Run it locally (below), or put a demo online in a few minutes: connect a fork to Cloudflare Pages with build command `npm run build`, output folder `dist`, and **no** environment variables.
+
+<!-- Add the public demo link here once it is deployed. -->
 
 ## Run it
 
@@ -70,6 +78,7 @@ To start over, clear the site's storage in the browser (DevTools → Application
 
 The live setup is Cloudflare Pages for the site and Supabase for accounts and bookings. Nothing secret is in the repository; every key goes into those dashboards.
 
+- [docs/CUSTOMIZE.md](docs/CUSTOMIZE.md): replace the name, logo, colours, time zone, currency and languages. Do this first.
 - [docs/DEPLOY.md](docs/DEPLOY.md): step-by-step setup, the owner account, business details, and a smoke test.
 - [docs/HANDOFF.md](docs/HANDOFF.md): what the owner gives the deployer, and what comes back.
 - [supabase/README.md](supabase/README.md): backend reference (functions, security, protections).
@@ -98,3 +107,11 @@ docs/            DEPLOY.md, HANDOFF.md, build notes, screens/ (from `npm run scr
 A hidden UI kit page lives at `/kit`.
 
 Build notes: [docs/DECISIONS.md](docs/DECISIONS.md) records every judgement call and why, [docs/PROGRESS.md](docs/PROGRESS.md) tracks the build phases, and [docs/REVIEW.md](docs/REVIEW.md) is the code review whose fixes are in place.
+
+## Credits and licence
+
+- The visual style is inspired by [Raycast](https://www.raycast.com)'s dark interface. This project is not affiliated with Raycast, and no Raycast code or assets are used.
+- Fonts: Inter, Geist Mono and IBM Plex Sans Arabic, self-hosted through Fontsource, under the SIL Open Font License.
+- Icons: [Lucide](https://lucide.dev) (ISC).
+
+Code released under the [MIT licence](LICENSE): use it, change it and sell it, with no warranty. The AM BARBER name and logo are not part of that licence; use your own.

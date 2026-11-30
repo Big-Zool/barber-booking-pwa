@@ -46,7 +46,7 @@ Nothing secret lives in the repository. Every key goes into the Supabase or Clou
 
 ## Part 2. Cloudflare Pages: the site
 
-1. In Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, and pick the repository.
+1. In Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**, and pick the repository (yours, or your own fork if you are setting up a different business; do [CUSTOMIZE.md](CUSTOMIZE.md) first).
 2. Choose the **project name** carefully: the site address becomes `https://<project-name>.pages.dev`.
 3. Build settings:
    - Framework preset: **None** (or Vite)
@@ -63,6 +63,7 @@ Nothing secret lives in the repository. Every key goes into the Supabase or Clou
    | `VITE_TURNSTILE_SITE_KEY` | leave empty for now; filled in Part 3 |
 
 5. Deploy. Deep links such as `/book` and `/admin` work thanks to `public/_redirects`.
+6. In **Settings → Builds → Branch control**, check that the production branch is `main`. Only what is merged into `main` reaches the live site (see the branch protection in [HANDOFF.md](HANDOFF.md)).
 
 `VITE_` variables are baked in at build time. **After changing any of them, redeploy** (Deployments → ⋯ → Retry deployment).
 
