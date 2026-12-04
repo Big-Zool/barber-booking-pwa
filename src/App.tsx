@@ -15,6 +15,7 @@ import Login from './screens/Login';
 import Reset from './screens/Reset';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import NotFound from './screens/NotFound';
+import { ownerLanding } from './lib/ownerLanding';
 
 const Kit = lazy(() => import('./screens/Kit'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -31,6 +32,13 @@ function OwnerGate() {
   );
 }
 
+/** Home for clients; the owner is sent to the dashboard when the app first opens. */
+function HomeRoute() {
+  const { user } = useData();
+  if (user?.role === 'owner' && !ownerLanding.done) return <Navigate to="/admin" replace />;
+  return <Home />;
+}
+
 export default function App() {
   const { t } = useI18n();
   return (
@@ -44,7 +52,7 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route element={<ClientLayout />}>
-              <Route index element={<Home />} />
+              <Route index element={<HomeRoute />} />
               <Route path="book" element={<Book />} />
               <Route path="confirmed" element={<Confirmed />} />
               <Route path="bookings" element={<MyBookings />} />

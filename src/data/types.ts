@@ -9,6 +9,8 @@ export interface Profile {
   full_name: string;
   phone: string;
   role: Role;
+  /** public link to the profile photo, if any */
+  avatar_url?: string | null;
   created_at: string;
 }
 
@@ -144,6 +146,7 @@ export type ErrorCode =
   | 'too_many_bookings'
   | 'rate_limited'
   | 'captcha_failed'
+  | 'invalid_image'
   | 'invalid_input'
   | 'not_signed_in'
   | 'not_allowed'

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Download, Gift, LayoutDashboard, LogOut, Share, SquarePlus, Smartphone, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Camera, Download, Gift, LayoutDashboard, LogOut, Share, SquarePlus, Smartphone, User } from 'lucide-react';
 import { useI18n, fill, LANGS } from '../i18n';
 import { NATIVE } from '../i18n/types';
 import { useData } from '../data/context';
@@ -15,6 +15,7 @@ import { EmptyState, Skeleton } from '../ui/Feedback';
 import { Stamps } from '../ui/Stamps';
 import { useToast } from '../ui/Toast';
 import { useVTNavigate } from '../ui/VTLink';
+import { toAvatar } from '../lib/image';
 import s from './Profile.module.css';
 
 export default function Profile() {
@@ -29,6 +30,8 @@ export default function Profile() {
 
       {user ? (
         <>
+          <AvatarCard />
+          {user.role !== 'owner' && (
           <Card large className={s.loyalty}>
             <div className={s.row}>
               <h2 className="t-sub">{t.loyalty.title}</h2>
@@ -54,6 +57,7 @@ export default function Profile() {
               <Skeleton h={52} />
             )}
           </Card>
+          )}
           <DetailsForm key={user.id} />
         </>
       ) : (
@@ -96,6 +100,54 @@ export default function Profile() {
         </Button>
       )}
     </div>
+  );
+}
+
+function AvatarCard() {
+  const { t } = useI18n();
+  const { api, user, setUser } = useData();
+  const toast = useToast();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const initials = (user?.full_name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toLocaleUpperCase())
+    .join('');
+
+  return (
+    <Card className={s.avatarCard}>
+      <span className={s.avatar} aria-hidden={!user?.avatar_url}>
+        {user?.avatar_url ? <img src={user.avatar_url} alt={t.profile.photo} /> : initials || <User />}
+      </span>
+      <div className={s.avatarBody}>
+        <h2 className="t-sub">{user?.full_name}</h2>
+        <Button size="sm" variant="ghost" icon={<Camera />} loading={busy} onClick={() => input.current?.click()}>
+          {t.profile.changePhoto}
+        </Button>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          setBusy(true);
+          try {
+            setUser(await api.updateAvatar(await toAvatar(file)));
+            toast.show(t.profile.photoSaved);
+          } catch (ex) {
+            toast.show(errorCode(ex) === 'invalid_image' ? t.profile.photoError : t.common.error, 'error');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </Card>
   );
 }
 

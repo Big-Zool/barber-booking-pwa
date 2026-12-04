@@ -31,6 +31,8 @@ export interface DataApi {
   signIn(email: string, password: string): Promise<SessionUser>;
   signOut(): Promise<void>;
   updateProfile(patch: { full_name: string; phone: string }): Promise<SessionUser>;
+  /** Saves a profile photo (an already-resized JPEG) and returns the updated user. */
+  updateAvatar(photo: Blob): Promise<SessionUser>;
   /** Sends a reset link when the address has an account. Never reveals whether it does. */
   requestPasswordReset(email: string): Promise<void>;
   /** Sets a new password for the signed-in user (also used after following a reset link). */

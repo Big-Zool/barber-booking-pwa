@@ -261,6 +261,23 @@ export function createMockApi(opts: { storage?: KV; now?: () => number; latency?
       await notifyAuth();
       return sessionUser(db)!;
     },
+    async updateAvatar(photo) {
+      await sleep(latency);
+      const [db, u] = await me();
+      if (!(photo instanceof Blob) || photo.size === 0 || photo.size > 2 * 1024 * 1024 || photo.type !== 'image/jpeg') {
+        throw new ApiError('invalid_image');
+      }
+      const url = await new Promise<string>((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result));
+        r.onerror = () => rej(new ApiError('invalid_image'));
+        r.readAsDataURL(photo);
+      });
+      db.profiles.find((x) => x.id === u.id)!.avatar_url = url;
+      save(db);
+      await notifyAuth();
+      return sessionUser(db)!;
+    },
     async requestPasswordReset(email) {
       await sleep(latency);
       // the demo cannot send mail; it answers the same way whether or not the account exists

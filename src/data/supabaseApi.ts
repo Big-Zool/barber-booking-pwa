@@ -155,6 +155,28 @@ export function createSupabaseApi(url: string, anonKey: string): DataApi {
       listeners.forEach((l) => l(u));
       return u;
     },
+    async updateAvatar(photo) {
+      const id = await uid();
+      if (!(photo instanceof Blob) || photo.size === 0 || photo.size > 2 * 1024 * 1024 || photo.type !== 'image/jpeg') {
+        throw new ApiError('invalid_image');
+      }
+      const bucket = sb.storage.from('avatars');
+      const path = `${id}/${Date.now()}.jpg`;
+      const up = await bucket.upload(path, photo, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (up.error) throw new ApiError('invalid_image');
+      const old = current?.avatar_url ?? null;
+      const { error } = await sb.from('profiles').update({ avatar_url: bucket.getPublicUrl(path).data.publicUrl }).eq('id', id);
+      if (error) {
+        void bucket.remove([path]);
+        fail(error);
+      }
+      const at = old ? old.indexOf('/avatars/') : -1;
+      if (old && at >= 0) void bucket.remove([old.slice(at + '/avatars/'.length)]);
+      const u = await loadUser();
+      if (!u) throw new ApiError('not_signed_in');
+      listeners.forEach((l) => l(u));
+      return u;
+    },
     async requestPasswordReset(email) {
       const e = email.trim().toLocaleLowerCase('en');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new ApiError('invalid_email');

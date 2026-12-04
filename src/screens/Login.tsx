@@ -31,7 +31,9 @@ export default function Login() {
         <AuthForm
           initialMode={mode}
           onModeChange={setMode}
-          onDone={(u) => go(next_ ?? (u.role === 'owner' ? '/admin' : '/bookings'), { replace: true })}
+          onDone={(u) =>
+            go(u.role === 'owner' ? (next_?.startsWith('/admin') ? next_ : '/admin') : (next_ ?? '/bookings'), { replace: true })
+          }
         />
       </Card>
     </div>

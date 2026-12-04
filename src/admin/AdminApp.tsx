@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { CalendarClock, ExternalLink, Scissors, Settings as SettingsIcon, Users } from 'lucide-react';
 import { useI18n } from '../i18n';
@@ -10,11 +11,15 @@ import Clients from './Clients';
 import Services from './Services';
 import Settings from './Settings';
 import { PublicGate } from '../screens/PublicGate';
+import { ownerLanding } from '../lib/ownerLanding';
 import s from './Admin.module.css';
 
 /** Owner dashboard. Lazy-loaded; only reachable through the owner gate in App. */
 export default function AdminApp() {
   const { t } = useI18n();
+  useEffect(() => {
+    ownerLanding.done = true;
+  }, []);
   return (
     <div className={s.shell}>
       <Atmosphere intensity="dim" />

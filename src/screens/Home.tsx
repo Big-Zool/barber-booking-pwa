@@ -132,6 +132,7 @@ export default function Home() {
       </Reveal>
 
       {/* loyalty */}
+      {user?.role !== 'owner' && (
       <Reveal className={s.section} aria-labelledby="loyalty-title">
         <Card large className={s.loyalty}>
           <div className={s.head}>
@@ -163,6 +164,7 @@ export default function Home() {
           )}
         </Card>
       </Reveal>
+      )}
 
       {/* hours */}
       <Reveal className={s.section} aria-labelledby="hours-title">
