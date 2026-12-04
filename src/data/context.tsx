@@ -12,7 +12,8 @@ type Ctx = {
   pub: Public | null;
   /** true when the last load of settings/hours/services failed */
   pubError: boolean;
-  reloadPublic: () => Promise<void>;
+  /** `manual` = the user pressed Retry: if the app's own code failed to load, reload the page. */
+  reloadPublic: (manual?: boolean) => Promise<void>;
   setUser: (u: SessionUser | null) => void;
 };
 
@@ -25,10 +26,17 @@ export function DataProvider({ children, splash }: { children: ReactNode; splash
   const [pubError, setPubError] = useState(false);
   const [ready, setReady] = useState(false);
 
-  const reloadPublic = useCallback(async () => {
+  const reloadPublic = useCallback(async (manual = false) => {
     setPubError(false);
     try {
-      const a = await loadApi();
+      let a;
+      try {
+        a = await loadApi();
+      } catch (e) {
+        // the app's code is out of date (removed by a deploy): only a fresh page load fixes it
+        if (manual) window.location.reload();
+        throw e;
+      }
       const [settings, hours, services] = await Promise.all([a.getSettings(), a.getHours(), a.listServices()]);
       setPub({ settings, hours, services });
     } catch {

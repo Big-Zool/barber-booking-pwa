@@ -14,6 +14,10 @@ export function loadApi(): Promise<DataApi> {
     pending = hasSupabase
       ? import('./supabaseApi').then((m) => m.createSupabaseApi(url!, key!))
       : import('./mockApi').then((m) => m.createMockApi());
+    // a failed load (e.g. a file removed by a deploy) must not be remembered, or Retry can never work
+    pending.catch(() => {
+      pending = null;
+    });
   }
   return pending;
 }

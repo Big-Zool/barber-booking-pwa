@@ -15,7 +15,7 @@ export function PublicGate({ children }: { children: ReactNode }) {
         icon={<WifiOff />}
         title={t.common.loadError}
         action={
-          <Button size="sm" onClick={() => void reloadPublic()}>
+          <Button size="sm" onClick={() => void reloadPublic(true)}>
             {t.common.retry}
           </Button>
         }
